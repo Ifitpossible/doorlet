@@ -10,6 +10,10 @@ Let your AI debug a computer for a while, **without signing in to anything there
 
 ## Use
 
+<img src="assets/demo.en.gif" alt="The five steps: run one line on the computer, give the text on the screen to your AI, type the 6-digit number that the AI tells you, watch the AI find and fix the problem, press Ctrl+C to end the connection.">
+
+*A real session, replayed without the waiting. The address, code, number and computer name are changed.*
+
 On the computer that needs help, open a terminal and go to the folder you want to work in.
 
 **Windows (PowerShell)**
