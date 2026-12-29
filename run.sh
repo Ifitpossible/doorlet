@@ -49,7 +49,13 @@ main() {
         mv -f "$new" "$program"
         trap - EXIT HUP INT TERM
     fi
-    POCKETLINK_CACHE=$cache exec "$program" "$@"
+    export POCKETLINK_CACHE="$cache"
+    case ${1-} in
+        pair | call | forget) ;; # These read what is piped to them.
+        # After "curl ... | sh" the input is this script, so ask the terminal.
+        *) if [ ! -t 0 ] && (: </dev/tty) 2>/dev/null; then exec "$program" "$@" </dev/tty; fi ;;
+    esac
+    exec "$program" "$@"
 }
 
 stop() {

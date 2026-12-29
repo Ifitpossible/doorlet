@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"syscall"
+	"unicode/utf16"
 	"unsafe"
 )
 
@@ -75,19 +77,22 @@ type jobLimits struct {
 var _ = [1]struct{}{}[unsafe.Sizeof(jobLimits{})-80-8*unsafe.Sizeof(uintptr(0))]
 
 // startTied puts the child in a job that Windows ends when pocketlink ends,
-// even if it is killed. Whatever the child starts is in the job as well.
-func startTied(command *exec.Cmd) error {
+// even if it is killed. Whatever the child starts is in the job as well. The
+// returned function ends what the child left behind.
+func startTied(command *exec.Cmd) (func(), error) {
 	const extendedLimits, killOnClose = 9, 0x2000
 	kernel := syscall.NewLazyDLL("kernel32.dll")
 	job, _, err := kernel.NewProc("CreateJobObjectW").Call(0, 0)
 	if job == 0 {
-		return err
+		return nil, err
 	}
-	// The job handle stays open on purpose: closing it ends the child.
+	// Closing the job handle ends the child, so it stays open until then.
+	closeJob := func() { _ = syscall.CloseHandle(syscall.Handle(job)) }
 	info := jobLimits{flags: killOnClose}
 	ok, _, err := kernel.NewProc("SetInformationJobObject").Call(job, extendedLimits, uintptr(unsafe.Pointer(&info)), unsafe.Sizeof(info))
 	if ok == 0 {
-		return err
+		closeJob()
+		return nil, err
 	}
 	command.Cancel = func() error {
 		if ok, _, err := kernel.NewProc("TerminateJobObject").Call(job, 1); ok == 0 {
@@ -96,7 +101,8 @@ func startTied(command *exec.Cmd) error {
 		return nil
 	}
 	if err := command.Start(); err != nil {
-		return err
+		closeJob()
+		return nil, err
 	}
 	var failed error
 	if err := command.Process.WithHandle(func(handle uintptr) {
@@ -109,6 +115,46 @@ func startTied(command *exec.Cmd) error {
 	if failed != nil {
 		_ = command.Process.Kill()
 		_ = command.Wait()
+		closeJob()
+		return nil, failed
 	}
-	return failed
+	return closeJob, nil
+}
+
+// Windows PowerShell is on every supported Windows; PowerShell 7 is not.
+func shellName() string { return "Windows PowerShell 5.1" }
+
+func shellCommand(ctx context.Context, text string) *exec.Cmd {
+	const (
+		// Its own invisible console, so it cannot read the keyboard here or
+		// change this window.
+		noWindow = 0x08000000
+		before   = "try { [Console]::OutputEncoding = $OutputEncoding = [Text.UTF8Encoding]::new($false) } catch {}\n$ProgressPreference = 'SilentlyContinue'\n$global:LASTEXITCODE = $null\n"
+		after    = "\nif ($?) { exit 0 }\nif ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }\nexit 1"
+	)
+	program := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	command := exec.CommandContext(ctx, program, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", before+text+after)
+	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: noWindow}
+	return command
+}
+
+func isAdministrator() bool {
+	const tokenElevation = 20
+	token, err := syscall.OpenCurrentProcessToken()
+	if err != nil {
+		return false
+	}
+	defer token.Close()
+	var elevated, size uint32
+	err = syscall.GetTokenInformation(token, tokenElevation, (*byte)(unsafe.Pointer(&elevated)), 4, &size)
+	return err == nil && elevated != 0
+}
+
+// localText reads text in the older encoding of this Windows, such as Big5.
+func localText(text string) string {
+	convert := syscall.NewLazyDLL("kernel32.dll").NewProc("MultiByteToWideChar")
+	data := []byte(text)
+	wide := make([]uint16, len(data))
+	n, _, _ := convert.Call(0, 0, uintptr(unsafe.Pointer(&data[0])), uintptr(len(data)), uintptr(unsafe.Pointer(&wide[0])), uintptr(len(wide)))
+	return string(utf16.Decode(wide[:n]))
 }

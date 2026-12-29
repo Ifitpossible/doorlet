@@ -3,12 +3,15 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
+	"unicode"
 )
 
 const openNonblock = syscall.O_NONBLOCK // Opening a pipe must not wait.
@@ -37,3 +40,25 @@ func checkPrivate(folder string) error {
 
 // endGroup also ends what the child started, in case it is only a wrapper.
 func endGroup(command *exec.Cmd) error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
+
+// startGroup starts the child in its own session, so that it cannot read the
+// keyboard here: only pocketlink may ask the person something. The returned
+// function ends what the child left behind.
+func startGroup(command *exec.Cmd, attributes *syscall.SysProcAttr) (func(), error) {
+	attributes.Setsid = true
+	command.SysProcAttr = attributes
+	command.Cancel = func() error { return endGroup(command) }
+	return func() { _ = endGroup(command) }, command.Start()
+}
+
+func shellName() string { return filepath.Base(lookShell("bash", "sh")) }
+
+func shellCommand(ctx context.Context, text string) *exec.Cmd {
+	return exec.CommandContext(ctx, lookShell("bash", "sh"), "-c", text)
+}
+
+func isAdministrator() bool { return os.Geteuid() == 0 }
+
+func localText(text string) string {
+	return strings.ToValidUTF8(text, string(unicode.ReplacementChar))
+}

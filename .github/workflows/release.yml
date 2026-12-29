@@ -31,6 +31,6 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/*
-      - run: gh release create "$VERSION" dist/* --prerelease --target "$GITHUB_SHA" --title "$VERSION"
+      - run: gh release create "$VERSION" dist/* --latest --target "$GITHUB_SHA" --title "$VERSION"
         env:
           GH_TOKEN: ${{ github.token }}

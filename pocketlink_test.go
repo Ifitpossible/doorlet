@@ -159,7 +159,7 @@ func TestLogShowsTheName(t *testing.T) {
 	request := rpcRequest{ID: []byte("1"), Method: "tools/call"}
 	request.Params.Name = "read_file"
 	request.Params.Arguments = []byte(`{"path":"` + strings.Repeat("./", 500) + `docs/note.txt"}`)
-	answer(ctx, folder, request, func(text string) { logged += text })
+	answer(ctx, folder.service(func(text string) { logged += text }), request)
 	if logged != `read_file "docs/note.txt"` {
 		t.Error(logged)
 	}
@@ -294,7 +294,7 @@ func TestWatch(t *testing.T) {
 		gate := newGate(time.Hour, time.Now)
 		lines, stop := make(chan string), make(chan string, 1)
 		ctx, cancel := context.WithCancel(ctx)
-		go func() { stop <- watch(ctx, gate, lines, make(chan struct{})) }()
+		go func() { stop <- watch(ctx, gate, lines, make(chan struct{}), "read") }()
 		if c.typed == "" {
 			close(lines)
 		} else {
@@ -325,7 +325,7 @@ func TestWatch(t *testing.T) {
 func TestOverHTTP(t *testing.T) {
 	folder, _ := testFolder(t)
 	gate := newGate(time.Hour, time.Now)
-	server := httptest.NewServer(newHandler(folder, gate, func(string) {}))
+	server := httptest.NewServer(newHandler(folder.service(func(string) {}), gate, func(string) {}))
 	defer server.Close()
 	send := func(path, token, origin, body string) (int, string) {
 		t.Helper()
@@ -345,7 +345,7 @@ func TestOverHTTP(t *testing.T) {
 		_, _ = text.ReadFrom(reply.Body)
 		return reply.StatusCode, text.String()
 	}
-	loud := newHandler(folder, newGate(time.Hour, time.Now), func(text string) {
+	loud := newHandler(folder.service(func(string) {}), newGate(time.Hour, time.Now), func(text string) {
 		if strings.Contains(text, "481516") {
 			t.Error("a stranger's text reached the screen")
 		}
@@ -357,7 +357,7 @@ func TestOverHTTP(t *testing.T) {
 		path, token, origin, body string
 		want                      int
 	}{
-		{"/mcp", "", "", "{}", 401}, {"/mcp", "nope", "", "{}", 401}, {"/", "", "", "{}", 404},
+		{"/mcp", "", "", "{}", 401}, {"/mcp", "nope", "", "{}", 401}, {"/nothing", "", "", "{}", 404}, {"/tool/read_file", "", "", "docs/note.txt", 401},
 		{"/pair", "", "https://evil.example", code, 403}, {"/pair", "", "", "not json", 400},
 		{"/pair", "", "", `{"code":"` + strings.Repeat("x", maxBody) + `"}`, 400},
 	} {
@@ -492,8 +492,7 @@ func TestClient(t *testing.T) {
 	reply = func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`"` + strings.Repeat("x", maxReply) + `"`))
 	}
-	var text string
-	if post(server.URL, "", nil, &text) == nil {
+	if data, err := post(server.URL, "", nil); err != nil || len(data) != maxReply {
 		t.Error("took an endless reply")
 	}
 }

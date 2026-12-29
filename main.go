@@ -1,4 +1,5 @@
-// Pocketlink shares one folder, read-only, with a paired AI over MCP.
+// Pocketlink lets a paired AI work on this computer for a short time: it runs
+// commands with the rights of whoever started it, or only reads one folder.
 package main
 
 import (
@@ -11,6 +12,8 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -39,10 +42,42 @@ func agree(ctx context.Context, lines <-chan string, question string) bool {
 	}
 }
 
-func share(name string, minutes int, local bool) error {
-	folder, err := openFolder(name)
-	if err != nil {
-		return err
+type options struct {
+	minutes  int
+	readOnly bool
+	via      string
+}
+
+const (
+	viaPinggy     = "pinggy"
+	viaCloudflare = "cloudflare"
+	viaNothing    = "none"
+)
+
+func share(name string, chosen options) error {
+	log := func(text string) { fmt.Println(time.Now().Format("15:04:05"), text) }
+	var service Service
+	var place, allowed string
+	stopCommands := func() bool { return true }
+	if chosen.readOnly {
+		folder, err := openFolder(name)
+		if err != nil {
+			return err
+		}
+		service, place, allowed = folder.service(log), folder.Path, "read this folder"
+	} else {
+		full, err := filepath.Abs(name)
+		if err != nil {
+			return err
+		}
+		if info, err := os.Stat(full); err != nil {
+			return err
+		} else if !info.IsDir() {
+			return errors.New("that is not a folder")
+		}
+		commands := newCommands(full, log)
+		service, place, stopCommands = commands.service(), full, commands.Stop
+		allowed = "run any command on this computer as " + userName()
 	}
 	// Without this, a closed output would end the program before it cleans up.
 	signal.Ignore(syscall.SIGPIPE)
@@ -55,46 +90,61 @@ func share(name string, minutes int, local bool) error {
 		return err
 	}
 	defer listener.Close()
-	url, tunnel := "http://"+listener.Addr().String(), &Tunnel{Closed: make(chan struct{})}
-	if !local {
-		program, err := findCloudflared(ctx, func(question string) bool { return agree(ctx, lines, question) })
+	address := listener.Addr().String()
+	tunnel, seenBy := &Tunnel{URL: "http://" + address, Closed: make(chan struct{})}, ""
+	switch chosen.via {
+	case viaPinggy:
+		fmt.Println("Opening a tunnel through pinggy.io ...")
+		seenBy = "pinggy.io"
+		tunnel, err = openPinggy(ctx, address)
+	case viaCloudflare:
+		var program string
+		program, err = findCloudflared(ctx, func(question string) bool { return agree(ctx, lines, question) })
 		if err == nil {
-			fmt.Println("Opening the tunnel ...")
-			tunnel, err = openTunnel(ctx, program, listener.Addr().String())
+			fmt.Println("Opening a tunnel through Cloudflare ...")
+			seenBy = "Cloudflare"
+			tunnel, err = openTunnel(ctx, program, address)
 		}
-		if ctx.Err() != nil {
-			return errors.New("stopped; nothing was shared")
-		}
-		if err != nil {
-			return err
-		}
-		url = tunnel.URL
+	}
+	if ctx.Err() != nil {
+		return errors.New("stopped; nothing was shared")
+	}
+	if err != nil {
+		// Never switch by itself: the person decides who carries the traffic.
+		other := map[string]string{viaPinggy: viaCloudflare, viaCloudflare: viaPinggy}[chosen.via]
+		return fmt.Errorf("%w\nIf you may use another service on this network, try: --via %s", err, other)
 	}
 
 	// The code's five minutes start only now that the tunnel is up.
-	gate := newGate(time.Duration(minutes)*time.Minute, time.Now)
-	server := newServer(newHandler(folder, gate, func(text string) {
-		fmt.Println(time.Now().Format("15:04:05"), text)
-	}))
+	gate := newGate(time.Duration(chosen.minutes)*time.Minute, time.Now)
+	server := newServer(newHandler(service, gate, log))
 	go func() { _ = server.Serve(listener) }()
 
-	fmt.Printf("\nSharing (read-only): %s\n\n  URL   %s\n  CODE  %s\n\n", clean(folder.Path), url, gate.Code)
-	fmt.Println("Give both to your AI, and to nobody else: a photo of the code is as good as the code.")
-	fmt.Println("The code works once, for 5 minutes. Press Ctrl+C to disconnect.")
-	why := watch(ctx, gate, lines, tunnel.Closed)
+	fmt.Printf("\nGive these two lines to your AI, and to nobody else:\n\n  URL   %s\n  CODE  %s\n\n", tunnel.URL, gate.Code)
+	fmt.Printf("Your AI will be able to %s.\n", allowed)
+	fmt.Printf("  Folder     %s\n  Time       %d minutes; press Ctrl+C to end it at once\n", clean(place), chosen.minutes)
+	if seenBy != "" {
+		fmt.Printf("  Carried by %s, which can technically see and change the traffic\n", seenBy)
+	}
+	fmt.Println("The code works once, for 5 minutes. A photo of it is as good as the code.")
+	why := watch(ctx, gate, lines, tunnel.Closed, allowed)
 
 	// Disconnect first, talk later.
 	_ = server.Close()
-	stopped := local || tunnel.Stop()
+	quiet := stopCommands()
+	stopped := chosen.via == viaNothing || tunnel.Stop()
 	fmt.Println("\nDisconnected: " + why)
+	if !quiet {
+		return errors.New("a command may still be running; please end it yourself")
+	}
 	if !stopped {
-		return errors.New("cloudflared may still be running; please end it yourself")
+		return errors.New("the tunnel may still be running; please end it yourself")
 	}
 	return nil
 }
 
 // watch runs the conversation on this computer until sharing must end.
-func watch(ctx context.Context, gate *Gate, lines <-chan string, closed <-chan struct{}) (why string) {
+func watch(ctx context.Context, gate *Gate, lines <-chan string, closed <-chan struct{}, allowed string) (why string) {
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	last := waitingForCode
@@ -104,7 +154,7 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, closed <-chan s
 			last = waitingForNumber
 			fmt.Println("\nSomebody used the code. Your AI now gives you a 6-digit number in your own chat with it.")
 			fmt.Println("If your AI has no number for you, press Ctrl+C: a stranger has the code.")
-			fmt.Print("Type the number from your AI to let it read this folder: ")
+			fmt.Print("Type the number from your AI to let it " + allowed + ": ")
 		case line, open := <-lines:
 			if !open {
 				if gate.Stage() != paired {
@@ -119,7 +169,7 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, closed <-chan s
 			switch gate.Approve(line) {
 			case paired:
 				last = paired
-				fmt.Println("Paired. Everything it reads is listed below.")
+				fmt.Println("Paired. Everything it does is listed below. Press Ctrl+C to end it.")
 			case waitingForNumber:
 				fmt.Print("That is not the number. Try again: ")
 			case ended:
@@ -141,15 +191,21 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, closed <-chan s
 }
 
 func run() error {
-	minutes := flag.Int("minutes", 60, "how long the connection may last, 1 to 480")
-	local := flag.Bool("no-tunnel", false, "stay on this computer (for testing)")
+	var chosen options
+	flag.IntVar(&chosen.minutes, "minutes", 60, "how long the connection may last, 1 to 480")
+	flag.BoolVar(&chosen.readOnly, "read-only", false, "only let the AI read this folder; no commands")
+	flag.StringVar(&chosen.via, "via", viaPinggy, "who carries the traffic: "+viaPinggy+", "+viaCloudflare+" (may download cloudflared)\nor "+viaNothing+" (stay on this computer, for testing)")
 	version := flag.Bool("version", false, "show the version")
 	flag.Usage = func() {
-		fmt.Fprint(os.Stderr, "Share a folder:  pocketlink [options] FOLDER\nOn the AI side:  pocketlink pair URL   (reads the code from standard input)\n                 pocketlink call TOOL [JSON]\n                 pocketlink forget\n\n")
+		fmt.Fprint(os.Stderr, "Let an AI work on this computer:  pocketlink [options] [FOLDER]\n"+
+			"Where the AI is:                  pocketlink pair URL          (reads the code from standard input)\n"+
+			"                                  pocketlink call TOOL [TEXT]  (- reads the text from standard input)\n"+
+			"                                  pocketlink forget\n\n")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
 	args := flag.Args()
+	folder := "."
 	switch {
 	case *version:
 		fmt.Println("pocketlink", appVersion)
@@ -159,15 +215,17 @@ func run() error {
 	case len(args) == 2 && args[0] == "pair":
 		return pair(args[1], os.Stdin)
 	case len(args) == 2 && args[0] == "call":
-		return call(args[1], "{}")
+		return call(args[1], "", os.Stdin)
 	case len(args) == 3 && args[0] == "call":
-		return call(args[1], args[2])
-	case len(args) == 1 && *minutes >= 1 && *minutes <= 480:
-		return share(args[0], *minutes, *local)
+		return call(args[1], args[2], os.Stdin)
+	case len(args) == 1:
+		folder = args[0]
 	}
-	flag.Usage()
-	os.Exit(2)
-	return nil
+	if len(args) > 1 || chosen.minutes < 1 || chosen.minutes > 480 || !slices.Contains([]string{viaPinggy, viaCloudflare, viaNothing}, chosen.via) {
+		flag.Usage()
+		os.Exit(2)
+	}
+	return share(folder, chosen)
 }
 
 func main() {

@@ -234,11 +234,12 @@ func openTunnel(ctx context.Context, program, address string) (*Tunnel, error) {
 		defer os.Remove(empty.Name())
 		// Linux ends the child with the thread that started it, so keep the thread.
 		runtime.LockOSThread()
-		err := startTied(command)
+		finish, err := startTied(command)
 		started <- err
 		if err != nil {
 			return
 		}
+		defer finish()
 		// Keep reading, or cloudflared blocks on a full pipe.
 		url, connected := "", false
 		for lines := bufio.NewScanner(output); lines.Scan(); {

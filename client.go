@@ -30,17 +30,12 @@ func sessionFile() (string, error) {
 	return filepath.Join(base, "pocketlink", "session.json"), err
 }
 
-func post(target, token string, body, into any) error {
-	data, err := json.Marshal(body)
+// post sends the body and returns the reply.
+func post(target, token string, body []byte) ([]byte, error) {
+	request, err := http.NewRequest("POST", target, bytes.NewReader(body))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	request, err := http.NewRequest("POST", target, bytes.NewReader(data))
-	if err != nil {
-		return err
-	}
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Accept", "application/json, text/event-stream")
 	if token != "" {
 		request.Header.Set("Authorization", "Bearer "+token)
 	}
@@ -51,19 +46,23 @@ func post(target, token string, body, into any) error {
 	}
 	reply, err := client.Do(request)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer reply.Body.Close()
-	switch reply.StatusCode {
-	case http.StatusOK:
-		return json.NewDecoder(io.LimitReader(reply.Body, maxReply)).Decode(into)
-	case http.StatusForbidden:
-		if token != "" {
-			return errors.New("waiting: the number has not been typed on the computer yet")
-		}
-		return errors.New("the code was refused: it is wrong, expired or already used. If the person has just typed it once, somebody else may have used it: they should press Ctrl+C and start again")
+	data, err := io.ReadAll(io.LimitReader(reply.Body, maxReply))
+	switch {
+	case err != nil:
+		return nil, err
+	case reply.StatusCode == http.StatusOK:
+		return data, nil
+	case reply.StatusCode == http.StatusForbidden && token != "":
+		return nil, errors.New("waiting: the number has not been typed on the computer yet")
+	case reply.StatusCode == http.StatusForbidden:
+		return nil, errors.New("the code was refused: it is wrong, expired or already used. If the person has just typed it once, somebody else may have used it: they should press Ctrl+C and start again")
+	case token != "" && (reply.StatusCode == http.StatusBadRequest || reply.StatusCode == http.StatusNotFound):
+		return nil, errors.New(strings.TrimSpace(string(data)))
 	}
-	return fmt.Errorf("refused: HTTP %d", reply.StatusCode)
+	return nil, fmt.Errorf("refused: HTTP %d", reply.StatusCode)
 }
 
 func pair(address string, input io.Reader) error {
@@ -85,7 +84,15 @@ func pair(address string, input io.Reader) error {
 	}
 	number := fmt.Sprintf("%06d", n)
 	var reply struct{ Token string }
-	if err := post(base+"/pair", "", object{"code": code, "number": number}, &reply); err != nil {
+	request, err := json.Marshal(object{"code": code, "number": number})
+	if err != nil {
+		return err
+	}
+	answered, err := post(base+"/pair", "", request)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(answered, &reply); err != nil {
 		return err
 	}
 	if reply.Token == "" {
@@ -115,13 +122,12 @@ func pair(address string, input io.Reader) error {
 		return err
 	}
 	fmt.Printf("The code was accepted. Now the person must type this number on their computer: %s\n", number)
+	fmt.Println("After that: pocketlink call run_command 'TEXT', or call list_files if they share only a folder.")
 	return nil
 }
 
-func call(name, arguments string) error {
-	if !json.Valid([]byte(arguments)) {
-		return errors.New("the arguments must be a JSON object")
-	}
+// call uses one tool. The argument "-" reads it from standard input.
+func call(name, argument string, input io.Reader) error {
 	file, err := sessionFile()
 	if err != nil {
 		return err
@@ -134,29 +140,17 @@ func call(name, arguments string) error {
 	if err := json.Unmarshal(data, &saved); err != nil {
 		return err
 	}
-	var reply struct {
-		Error  *struct{ Message string }
-		Result struct {
-			Content []struct{ Text string }
-			IsError bool
+	if argument == "-" {
+		if data, err = io.ReadAll(input); err != nil {
+			return err
 		}
+		argument = string(data)
 	}
-	request := object{"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-		"params": object{"name": name, "arguments": json.RawMessage(arguments)}}
-	if err := post(saved.URL+"/mcp", saved.Token, request, &reply); err != nil {
+	reply, err := post(saved.URL+"/tool/"+url.PathEscape(name), saved.Token, []byte(argument))
+	if err != nil {
 		return err
 	}
-	if reply.Error != nil {
-		return errors.New(reply.Error.Message)
-	}
-	text := ""
-	for _, part := range reply.Result.Content {
-		text += part.Text
-	}
-	if reply.Result.IsError {
-		return errors.New(text)
-	}
-	fmt.Println(clean(strings.ReplaceAll(text, "\r\n", "\n"))) // Windows files.
+	fmt.Print(clean(strings.ReplaceAll(string(reply), "\r\n", "\n"))) // Windows files.
 	return nil
 }
 

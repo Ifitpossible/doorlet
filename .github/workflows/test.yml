@@ -21,10 +21,24 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./...
-      - name: Checksums of cloudflared
+      - name: The launcher, as people use it
+        shell: bash
+        run: |
+          VERSION=v0.0.0 ./build.sh
+          python3 -m http.server 8123 --bind 127.0.0.1 --directory dist &
+          sleep 3
+          export POCKETLINK_BASE=http://127.0.0.1:8123 POCKETLINK_CACHE="$RUNNER_TEMP/cache"
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -ExecutionPolicy Bypass -File dist/run.ps1 --version | tee out.txt
+          else
+            sh dist/run.sh --version | tee out.txt
+            curl -fsSL http://127.0.0.1:8123/run.sh | sh -s -- --version | tee -a out.txt
+          fi
+          grep "pocketlink v0.0.0" out.txt
+      - name: Checksums of cloudflared and the key of pinggy.io
         if: runner.os == 'Linux'
-        run: go test -tags tunnel -run TestPinnedCloudflared -v .
+        run: go test -tags tunnel -run TestPinned -v .
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - name: Real tunnel, from outside and back
+      - name: Real tunnels, from outside and back
         run: go test -tags tunnel -run TestRealTunnel -v .

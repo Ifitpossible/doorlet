@@ -20,8 +20,6 @@ func systemFolders() []string {
 func privateFolders(home string) []string { return []string{filepath.Join(home, "Library")} }
 
 // macOS cannot tie a child to its parent: see the README about forced kills.
-func startTied(command *exec.Cmd) error {
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	command.Cancel = func() error { return endGroup(command) }
-	return command.Start()
+func startTied(command *exec.Cmd) (func(), error) {
+	return startGroup(command, &syscall.SysProcAttr{})
 }

@@ -1,49 +1,71 @@
 # pocketlink
 
-只要有終端機，就能把電腦上的**一個資料夾**以**唯讀**方式，暫時分享給已配對的 AI。不需要安裝 Python 等執行環境（但需要 `curl` 或 `wget`），不需要系統管理員權限或 Cloudflare 帳號，電腦也不需要登入 AI 服務。
+在一台**沒有登入 AI 帳號**的電腦上，用一行指令，讓你的 AI 暫時連進來幫忙除錯。關掉就斷線，不留帳號。
 
-*Share one local folder, read-only and temporarily, with a paired AI over MCP. Needs only a terminal.*
+*Let your AI debug a computer for a while, without signing in there. One command, no account, no administrator rights. Windows, macOS and Linux.*
 
-> **雛形。** 只經過 AI 審查，沒有經過專業的獨立安全稽核。請先用不重要的資料夾測試。公司或學校的電腦請先取得許可；如果被資安系統擋下，請不要繞過。
+> **雛形。** 只經過 AI 審查，沒有經過專業的獨立安全稽核。**配對後，AI 能做你在那個終端機能做的任何事。** 公司或學校的電腦請先取得許可；如果被資安系統擋下，請不要繞過。
 
 ## 使用
 
-> 以下以 `v0.3.0` 為例。請到 [Releases](https://github.com/Ifitpossible/pocketlink/releases) 確認有這個版本。
-
-**macOS / Linux**
-
-```sh
-sh -c "$(curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/download/v0.3.0/run.sh)" pocketlink ~/Documents/demo
-```
-
-沒有 `curl` 時，把 `curl -fsSL` 換成 `wget -qO-`。部分極簡系統（busybox）的 `wget` 不檢查網站憑證，請避免使用。
+在要除錯的電腦上打開終端機，切換到想處理的資料夾：
 
 **Windows（PowerShell）**
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/Ifitpossible/pocketlink/releases/download/v0.3.0/run.ps1))) C:\demo
+irm https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.ps1 | iex
 ```
 
-**不想直接執行網路上的指令檔？** 這很合理。從 Releases 下載對應的執行檔與 `SHA256SUMS`，自行比對後直接執行，或用下方方法驗證來源、自行編譯。
+**macOS / Linux**
+
+```sh
+curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.sh | sh
+```
 
 接著：
 
-1. 沒有 `cloudflared` 時，會先列出版本、來源、校驗碼與條款，**你同意後**才下載。
-2. 畫面出現 `URL` 與 `CODE`。拍照或輸入給你的 AI。**照片等於配對碼，不要給其他人看到。**
-3. AI 會在**你和它的對話裡**告訴你一組 **6 位數**，在電腦上輸入它，AI 才讀得到檔案。只輸入從對話裡看到的數字。
+1. 畫面出現 `URL` 與 `CODE`。拍照或輸入給你的 AI。**照片等於配對碼，不要給其他人看到。**
+2. AI 會在**你和它的對話裡**告訴你一組 **6 位數**，在電腦上輸入它，AI 才能動作。只輸入從對話裡看到的數字。
    - 電腦要你輸入數字，但 AI 說配對被拒絕，代表**有別人先用了配對碼**。按 `Ctrl+C` 重來。
-4. 按 `Ctrl+C` 隨時斷線。配對後預設 60 分鐘結束，可在資料夾前加 `--minutes 30` 調整。
+3. AI 執行的每一個指令都會完整顯示在畫面上。按 `Ctrl+C` 隨時斷線，正在執行的指令也會一併結束。
+
+### 哪些 AI 可以用
+
+AI 要能自己執行指令並連上網路，例如 Claude Code、Codex 這類有終端機的 AI。它只需要 `curl`：打開那個 `URL` 就有給 AI 看的說明。如果 AI 的環境會限制網域，請允許 `*.free.pinggy.net`。
+
+一般的聊天視窗通常不能自己連到任意網址，目前還不支援。
+
+### 選項
+
+| | |
+|---|---|
+| `--read-only` | AI 只能讀取這個資料夾，不能執行指令 |
+| `--minutes 30` | 配對後多久結束，預設 60 |
+| `--via cloudflare` | 改用 Cloudflare 的通道。沒有 `cloudflared` 時，你同意後才下載（約 50 MB） |
+| `資料夾` | 放在最後，不寫就是目前的資料夾 |
+
+要加選項時：
+
+```sh
+curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.sh | sh -s -- --read-only ~/Documents/demo
+```
+
+```powershell
+& ([scriptblock]::Create((irm https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.ps1))) --read-only C:\demo
+```
+
+**不想直接執行網路上的指令檔？** 這很合理。從 [Releases](https://github.com/Ifitpossible/pocketlink/releases) 下載對應的執行檔與 `SHA256SUMS`，比對後直接執行，或用下方方法驗證來源、自行編譯。
 
 ## 它會在你的電腦上做什麼
 
 | | |
 |---|---|
-| 連線到 | `github.com`（含 GitHub 的下載主機），只在需要下載時。`cloudflared` 會連到 Cloudflare 的 `api.trycloudflare.com` 與通道伺服器（對外 7844 連接埠）。pocketlink 本身沒有遙測 |
-| 寫入 | 快取資料夾裡的 `pocketlink`、`cloudflared` 與其校驗碼；執行期間另有一個空白的暫存設定檔。**不會寫入你分享的資料夾** |
-| 執行 | 只有 `cloudflared tunnel`，用來開匿名通道，結束時一併關閉；萬一關不掉會顯示警告 |
-| 不會 | 開機自動啟動、要求管理員權限、自動更新 |
+| 連線到 | `github.com`（只在下載時）與通道服務：預設是 `free.pinggy.io` 的 443 連接埠；選 `--via cloudflare` 時是 `api.trycloudflare.com` 與 Cloudflare 的 7844 連接埠。pocketlink 本身沒有遙測 |
+| 寫入 | 快取資料夾裡的 `pocketlink`（與 `cloudflared`）。除此之外，只有 AI 的指令會改動檔案 |
+| 執行 | AI 要求的指令。Windows 用內建的 PowerShell 5.1，macOS 與 Linux 用 `bash`（沒有就用 `sh`） |
+| 不會 | 開機自動啟動、自行要求管理員權限、自動更新、自動換一家通道服務 |
 
-快取資料夾是 `~/.cache/pocketlink`（有設定 `XDG_CACHE_HOME` 則依其位置），Windows 是 `%LOCALAPPDATA%\pocketlink`。刪掉它就完全移除。已安裝的 `cloudflared` 會直接使用，不另外檢查。
+快取資料夾是 `~/.cache/pocketlink`（有設定 `XDG_CACHE_HOME` 則依其位置），Windows 是 `%LOCALAPPDATA%\pocketlink`。刪掉它就完全移除。
 
 環境變數：`POCKETLINK_CACHE` 改變快取位置，`POCKETLINK_BASE` 改變啟動指令檔的下載來源（仍須符合校驗碼），`POCKETLINK_SESSION` 改變 AI 端 token 檔的位置。
 
@@ -51,51 +73,53 @@ sh -c "$(curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/download
 
 **誰能連線**
 
-- 程式只監聽 `127.0.0.1`，但通道會讓配對頁面**可從網際網路連到**，所以真正的防線是下面兩關。
+- 程式只監聽 `127.0.0.1`，但通道會讓它**可從網際網路連到**，所以真正的防線是下面兩關。
 - 第一關：隨機配對碼，約 137 位元，限用一次、5 分鐘失效。
-- 第二關：AI 自己產生的 6 位數，由你輸入。電腦畫面不會顯示這個數字，也不會顯示對方送來的任何文字，所以偷拍到配對碼的人無法藉由畫面騙你同意。輸錯 3 次就結束。
-- 配對碼過期、6 位數輸錯 3 次、時間到或沒人能操作時，會自動斷線並結束。電腦睡眠的時間也計入。
+- 第二關：AI 產生的 6 位數，由你輸入。電腦畫面不會顯示這個數字，在你輸入之前也不會顯示對方送來的任何文字，所以偷拍到配對碼的人無法藉由畫面騙你同意。輸錯 3 次就結束。
+- 時間到、沒人能操作或通道中斷時，會自動斷線並結束。電腦睡眠的時間也計入。
 
-**能讀到什麼**
+**配對後能做什麼**
 
-- 只能列出、讀取和搜尋文字檔。沒有寫入，也沒有執行指令。
-- 所有存取都限制在分享的資料夾內（Go `os.Root`），並拒絕符號連結。
-- 拒絕分享家目錄與其上層、磁碟根目錄、常見的系統與應用程式資料夾、隱藏資料夾；macOS 與 Linux 上也拒絕掛載點。
-- 不提供隱藏檔，以及檔名像密碼或金鑰的檔案（清單在 `folder.go`）。**這只是盡力而為，不是保證。**
-- 每次讀檔、列表與搜尋，以及搜尋結果來自哪些檔案，都會顯示在畫面上。
+- 預設模式：**你能做的，它都能做**，包括讀取你帳號裡的任何檔案、修改、刪除與連線到內部網路。沒有黑名單，因為那擋不住，只會讓人誤以為安全。
+- 用系統管理員（root）開啟，AI 就有管理員權限；畫面會標示出來。沒有必要就不要這樣做。
+- 指令沒有鍵盤輸入，所以不能代替你回答密碼提示。
+- 斷線時會結束所有還在執行的指令。刻意脫離的程式（例如安裝成系統服務）除外。
+- `--read-only`：只能列出、讀取和搜尋一個資料夾裡的文字檔。拒絕符號連結、家目錄、系統資料夾，以及檔名像密碼或金鑰的檔案（清單在 `folder.go`；**盡力而為，不是保證**）。
 
 **執行的程式**
 
-- 啟動指令檔內含固定版本與校驗碼，只會執行那個版本。要更新就換新版指令。
-- 快取資料夾若能被其他使用者修改，就拒絕執行（macOS 與 Linux）。`cloudflared` 的版本與校驗碼寫死在程式裡（`tunnel.go`），每次執行前重新比對。
-- 只用 Go 標準函式庫，沒有第三方套件。
+- 啟動指令檔內含版本與校驗碼，只會執行那個版本。`cloudflared` 的版本、校驗碼與 pinggy.io 的主機金鑰都寫死在程式裡。
+- 已安裝的 `cloudflared` 會直接使用，不另外檢查。
+- 除了 Go 標準函式庫，只用 Go 團隊維護的 `golang.org/x/crypto/ssh`。
 
 ## 不能防範的事
 
-- **機密放在檔名普通的檔案裡**，例如 `筆記.txt`，照樣讀得到。資料夾裡的硬連結也分辨不出來。
+- **通道服務看得到內容，也有能力冒用連線。** HTTPS 在 pinggy.io 或 Cloudflare 那裡解密，所以他們技術上拿得到 token，在預設模式下等於能執行指令。不能信任他們的電腦，請不要使用。
+- **AI 讀到的東西可能誘導它。** 記錄檔、網頁或程式碼裡藏的文字，可能讓 AI 執行你沒要求的指令。請看著畫面，不對勁就按 `Ctrl+C`。
 - **AI 讀到的內容會進入對話紀錄**，由該 AI 服務保存。
-- **檔案內容可能藏有誘導 AI 的文字。** 本工具不能阻止 AI 相信它。
-- **Cloudflare 看得到傳輸內容**，因為 HTTPS 在那裡解密。
 - **發布者的 GitHub 帳號被入侵。** 指令檔、校驗碼與執行檔都來自同一處。
 - **你的電腦已有惡意程式**，或有人能以你的帳號操作。
 - 執行檔沒有 Windows 或 Apple 的開發者簽章，系統可能警告。
-- 在 macOS 上強制終止（`kill -9`）時，`cloudflared` 可能留下，請用 `pkill cloudflared` 或活動監視器結束它。Linux 與 Windows 會自動結束。
-- 知道網址的人可以大量送出請求，讓連線變慢，但讀不到檔案。
-- 匿名通道供測試用，沒有可用性保證，並受 [Cloudflare 條款](https://www.cloudflare.com/website-terms/)約束。
+- 在 macOS 上強制終止 pocketlink（`kill -9`）時，執行中的指令可能留下。Linux 與 Windows 會自動結束。
+- 知道網址的人可以大量送出請求，讓連線變慢。
+- 匿名通道沒有可用性保證；pinggy.io 免費版最長 60 分鐘。使用時受 [Pinggy](https://pinggy.io/terms_of_service/) 或 [Cloudflare](https://www.cloudflare.com/website-terms/) 的條款約束。
 
 ## AI 端
 
-同一個執行檔。配對碼從標準輸入讀取，token 存在私人檔案，不會顯示。
+只有 `curl` 就能用，步驟寫在 `URL` 的首頁（原文在 `server.go` 的 `guide`）。也可以用同一個執行檔，token 會存在私人檔案，不會顯示：
 
 ```sh
-echo 'XXXX-XXXX-…' | pocketlink pair https://xxxx.trycloudflare.com   # 印出 6 位數，請使用者輸入
-pocketlink call list_files
-pocketlink call read_file '{"path": "note.txt"}'
-pocketlink call search_text '{"text": "hello"}'
-pocketlink forget   # 刪除 token
+echo 'XXXX-XXXX-…' | pocketlink pair https://xxxx.free.pinggy.net   # 印出 6 位數，請使用者輸入
+pocketlink call run_command 'uname -a'
+pocketlink call run_command - < script.sh
+pocketlink call command_output 3   # 超過 15 秒的指令會給一個編號
+pocketlink call stop_command 3
+pocketlink forget                  # 刪除 token
 ```
 
-`/mcp` 是 MCP Streamable HTTP 端點（只回 JSON，不用 SSE），需要 Bearer token。目前沒有 OAuth，所以不能直接加為 claude.ai 自訂連接器。
+`--read-only` 時的工具是 `list_files`、`read_file` 與 `search_text`。
+
+`/mcp` 是 MCP Streamable HTTP 端點（只回 JSON，不用 SSE），使用同一個 Bearer token。
 
 ## 驗證與編譯
 
@@ -111,6 +135,6 @@ gh attestation verify pocketlink-linux-amd64 --repo Ifitpossible/pocketlink
 VERSION=v0.3.0 ./build.sh
 ```
 
-測試：`go test ./...`。經過真實 Cloudflare 網路的測試：`go test -tags tunnel -run TestRealTunnel -v .`
+測試：`go test ./...`。經過真實網路的測試：`go test -tags tunnel -run TestRealTunnel -v .`
 
 安全問題請見 [SECURITY.md](SECURITY.md)。授權條款：[MIT](LICENSE)。

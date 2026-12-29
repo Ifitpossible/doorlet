@@ -15,8 +15,6 @@ func systemFolders() []string {
 func privateFolders(string) []string { return nil } // They all start with a dot here.
 
 // startTied makes the child end when pocketlink does, even if it is killed.
-func startTied(command *exec.Cmd) error {
-	command.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL, Setpgid: true}
-	command.Cancel = func() error { return endGroup(command) }
-	return command.Start()
+func startTied(command *exec.Cmd) (func(), error) {
+	return startGroup(command, &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL})
 }

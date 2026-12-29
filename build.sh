@@ -13,7 +13,7 @@ for target in linux/amd64 linux/arm64 linux/arm linux/386 darwin/amd64 darwin/ar
         go build -trimpath -buildvcs=false -ldflags="-X main.appVersion=$version" -o "dist/pocketlink-$os-$arch$ext" .
 done
 cd dist
-sha256sum pocketlink-* > SHA256SUMS
+if command -v sha256sum >/dev/null; then sha256sum pocketlink-*; else shasum -a 256 pocketlink-*; fi | sed 's/ \*/  /' > SHA256SUMS
 # Each launcher carries its version and checksums, so it can only run these files.
 for file in run.sh run.ps1; do
     awk -v version="$version" '
