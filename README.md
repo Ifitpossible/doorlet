@@ -37,8 +37,8 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 |---|---|
 | ChatGPT, ordinary chat (GPT-6.2 Sol) | Works |
 | Claude, in the cloud | Works. If its environment limits the network, add `*.free.pinggy.net` to the allowed domains |
-| Gemini, task mode | Pairs and runs commands. Gemini asks you to allow each step, and may refuse some by itself |
-| Gemini, ordinary chat | Does not work |
+| Gemini, task mode | Pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
+| Gemini, ordinary chat | Does not work: it has no tool to run commands or open an address |
 
 Others are untested. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.
 
