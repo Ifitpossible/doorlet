@@ -38,6 +38,7 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | | 實測（2026-12-29） |
 |---|---|
 | ChatGPT 一般聊天（GPT-6.2 Sol） | 可以 |
+| ChatGPT 未登入 | 不行：它能搜尋和查網頁，但沒有工具可以執行指令 |
 | Gemini 任務模式 | 可以配對並執行指令。連不到時，請在 Task settings 開啟 [Network access for remote computer](https://support.google.com/gemini/answer/18789153)；Gemini 會要你逐步允許，也可能自己拒絕某些步驟 |
 | Gemini 一般聊天 | 不行：它沒有工具可以執行指令或打開網址 |
 | Claude 一般聊天 | 可以。設定裡要允許 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站 |
