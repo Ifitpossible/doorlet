@@ -370,7 +370,7 @@ func TestPlainSide(t *testing.T) {
 	if err := call("command_output", "99", nil); err == nil || !strings.Contains(err.Error(), "No command") {
 		t.Error(err)
 	}
-	if err := call("command_output", "1", nil); err == nil || !strings.Contains(err.Error(), "has ended") {
+	if err := call("command_output", "1", nil); err == nil || !strings.Contains(err.Error(), "has ended: exit code 0") {
 		t.Error(err)
 	}
 	folderOnly, _ := testFolder(t)

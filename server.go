@@ -307,6 +307,8 @@ You need the CODE that the person gave you. It works once.
 
 2. Tell the person the number, and wait until they say that they typed it on
    that computer. Before that the token opens nothing, and you get "Waiting".
+   It works until they end the session or its time is up; then start again
+   with a new URL and CODE.
 
 3. See what you can do, then do it. The body is the tool's only argument:
 
@@ -315,9 +317,10 @@ You need the CODE that the person gave you. It works once.
    ARGUMENT
    EOF
 
-   Every answer comes within 20 seconds. A command that takes longer goes on,
-   and you get an id to ask for the rest. Output is given only once, so put
-   the parts together yourself.
+   A command that takes longer than 15 seconds goes on: you get its output so
+   far and an id to ask for the rest. Output is given only once, so put the
+   parts together yourself. The last line always tells the state: [exit code
+   N], [stopped] or [still running; ... id N].
 
 4. Delete pocketlink.auth when you are done.
 

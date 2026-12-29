@@ -36,6 +36,7 @@ type Commands struct {
 	mu    sync.Mutex
 	last  int
 	known map[string]*command // Until the AI has read how they ended.
+	past  map[string]string   // How the others ended.
 	ended bool
 }
 
@@ -54,7 +55,7 @@ type command struct {
 }
 
 func newCommands(folder string, log func(string)) *Commands {
-	return &Commands{folder: folder, log: log, known: map[string]*command{}}
+	return &Commands{folder: folder, log: log, known: map[string]*command{}, past: map[string]string{}}
 }
 
 // Write keeps the newest output.
@@ -197,6 +198,7 @@ func (s *Commands) forget(c *command) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.known, c.id)
+	s.past[c.id] = c.result
 }
 
 // list describes the known commands. The caller holds the lock.
@@ -250,8 +252,8 @@ func (s *Commands) find(id string) (*command, error) {
 	if c := s.known[id]; c != nil {
 		return c, nil
 	}
-	if number, err := strconv.Atoi(id); err == nil && number >= 1 && number <= s.last {
-		return nil, errors.New("That command has ended, and you were already told how.")
+	if result, ok := s.past[id]; ok {
+		return nil, errors.New("That command has ended: " + result + ". You already got its output.")
 	}
 	return nil, errors.New("No command ever had that id.")
 }
@@ -319,7 +321,7 @@ func (s *Commands) Stop() bool {
 func (s *Commands) service() Service {
 	return Service{about: s.about(), tools: []tool{
 		{name: "run_command", argument: "command", run: s.runCommand,
-			hint: "One command or a whole script for " + shellName() + ".",
+			hint: "One command or a whole script for " + shellHint + ".",
 			description: fmt.Sprintf("Run a command on the person's computer (%s, %s, in %s). It gets no keyboard input. "+
 				"After %.0f seconds you get the output so far and an id; output is given only once. "+
 				"What a command leaves in the background ends with it, so run a server in the foreground and read it by its id.",

@@ -83,6 +83,8 @@ func startGroup(command *exec.Cmd, attributes *syscall.SysProcAttr) (func() bool
 	}, command.Start()
 }
 
+const shellHint = "that shell"
+
 func shellName() string { return filepath.Base(lookShell("bash", "sh")) }
 
 func shellCommand(ctx context.Context, text string) *exec.Cmd {

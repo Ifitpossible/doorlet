@@ -121,7 +121,8 @@ func share(name string, chosen options) error {
 	server := newServer(newHandler(service, gate, log))
 	go func() { _ = server.Serve(listener) }()
 
-	fmt.Printf("\nGive these two lines to your AI, and to nobody else:\n\n  URL   %s\n  CODE  %s\n\n", tunnel.URL, gate.Code)
+	fmt.Printf("\nGive this to your AI, typed or as a photo, and to nobody else:\n\n"+
+		"  Help me with this computer. Read this address with curl and follow it.\n  URL   %s\n  CODE  %s\n\n", tunnel.URL, gate.Code)
 	fmt.Printf("Your AI will be able to %s.\n", allowed)
 	fmt.Printf("  Folder     %s\n  Time       %d minutes; press Ctrl+C to end it at once\n", clean(place), chosen.minutes)
 	if seenBy != "" {

@@ -125,6 +125,8 @@ func startTied(command *exec.Cmd) (func() bool, error) {
 // Windows PowerShell is on every supported Windows; PowerShell 7 is not.
 func shellName() string { return "Windows PowerShell 5.1" }
 
+const shellHint = "that shell. It has no && or ||, and needs -Encoding UTF8 to read and write text files as UTF-8"
+
 func shellCommand(ctx context.Context, text string) *exec.Cmd {
 	const (
 		// Its own invisible console, so it cannot read the keyboard here or
