@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -294,7 +295,8 @@ func TestWatch(t *testing.T) {
 		gate := newGate(time.Hour, time.Now)
 		lines, stop := make(chan string), make(chan string, 1)
 		ctx, cancel := context.WithCancel(ctx)
-		go func() { stop <- watch(ctx, gate, lines, make(chan struct{}), "read") }()
+		tunnel := &Tunnel{Closed: make(chan struct{})}
+		go func() { stop <- watch(ctx, gate, lines, &tunnel, nil, "read") }()
 		if c.typed == "" {
 			close(lines)
 		} else {
@@ -319,6 +321,61 @@ func TestWatch(t *testing.T) {
 			t.Errorf("%s: %s", c.name, got)
 		}
 		cancel()
+	}
+}
+
+// A tunnel that closes is replaced, and the pairing stays.
+func TestReopen(t *testing.T) {
+	defer func(pause time.Duration) { reopenPause = pause }(reopenPause)
+	reopenPause = time.Millisecond
+	fake := func(url string) *Tunnel {
+		closed := make(chan struct{})
+		return &Tunnel{URL: url, Closed: closed, stop: sync.OnceFunc(func() { close(closed) })}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	gate := newGate(time.Hour, time.Now)
+	lines, stop, asked := make(chan string), make(chan string, 1), make(chan *Tunnel)
+	tunnel, tries := fake("one"), 0
+	first := tunnel
+	open := func(ctx context.Context) (*Tunnel, error) {
+		if tries++; tries%2 == 1 {
+			return nil, errors.New("not yet") // Then it tries again.
+		}
+		select {
+		case next := <-asked:
+			return next, nil
+		case <-ctx.Done():
+			return fake("late"), nil // Opened just as the person stopped.
+		}
+	}
+	go func() { stop <- watch(ctx, gate, lines, &tunnel, open, "read") }()
+
+	first.stop() // Before the code is used.
+	second := fake("two")
+	asked <- second
+	token := gate.Pair(gate.Code, "123456")
+	time.Sleep(50 * time.Millisecond)
+	second.stop() // Before the number is typed.
+	third := fake("three")
+	asked <- third
+	lines <- "123456"
+	time.Sleep(50 * time.Millisecond)
+	third.stop() // While it is paired.
+	fourth := fake("four")
+	asked <- fourth
+	time.Sleep(50 * time.Millisecond)
+	if known, stage := gate.Check("Bearer " + token); !known || stage != paired {
+		t.Error("the pairing was lost")
+	}
+	fourth.stop()
+	time.Sleep(50 * time.Millisecond)
+	cancel() // While another one is being opened.
+	if why := <-stop; why != "you stopped it." {
+		t.Error(why)
+	}
+	if tunnel.URL != "late" || !tunnel.Stop() {
+		t.Errorf("left open: %s", tunnel.URL)
 	}
 }
 

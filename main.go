@@ -93,18 +93,21 @@ func share(name string, chosen options) error {
 	defer listener.Close()
 	address := listener.Addr().String()
 	tunnel, seenBy := &Tunnel{URL: "http://" + address, Closed: make(chan struct{})}, ""
+	var open func(context.Context) (*Tunnel, error) // Opens another one like the first.
 	switch chosen.via {
 	case viaPinggy:
 		fmt.Println("Opening a tunnel through pinggy.io ...")
 		seenBy = "pinggy.io"
-		tunnel, err = openPinggy(ctx, address)
+		open = func(ctx context.Context) (*Tunnel, error) { return openPinggy(ctx, address) }
+		tunnel, err = open(ctx)
 	case viaCloudflare:
 		var program string
 		program, err = findCloudflared(ctx, func(question string) bool { return agree(ctx, lines, question) })
 		if err == nil {
 			fmt.Println("Opening a tunnel through Cloudflare ...")
 			seenBy = "Cloudflare"
-			tunnel, err = openTunnel(ctx, program, address)
+			open = func(ctx context.Context) (*Tunnel, error) { return openTunnel(ctx, program, address) }
+			tunnel, err = open(ctx)
 		}
 	}
 	if ctx.Err() != nil {
@@ -121,21 +124,20 @@ func share(name string, chosen options) error {
 	server := newServer(newHandler(service, gate, log))
 	go func() { _ = server.Serve(listener) }()
 
-	fmt.Printf("\nGive this to your AI, typed or as a photo, and to nobody else:\n\n"+
-		"  Help me with this computer. Read this address with curl and follow it.\n  URL   %s\n  CODE  %s\n\n", tunnel.URL, gate.Code)
+	invite(tunnel.URL, gate.Code)
 	fmt.Printf("Your AI will be able to %s.\n", allowed)
 	fmt.Printf("  Folder     %s\n  Time       %d minutes; press Ctrl+C to end it at once\n", clean(place), chosen.minutes)
 	if seenBy != "" {
 		fmt.Printf("  Carried by %s, which can technically see and change the traffic\n", seenBy)
 	}
 	fmt.Println("The code works once, for 5 minutes. A photo of it is as good as the code.")
-	why := watch(ctx, gate, lines, tunnel.Closed, allowed)
+	why := watch(ctx, gate, lines, &tunnel, open, allowed)
 
 	// Disconnect first, talk later.
 	_ = server.Close()
 	quiet := stopCommands()
 	stopped := chosen.via == viaNothing || tunnel.Stop()
-	fmt.Println("\nDisconnected: " + why)
+	fmt.Println("\n" + time.Now().Format("15:04:05") + " Disconnected: " + why)
 	if !quiet {
 		return errors.New("a command may still be running; please end it yourself")
 	}
@@ -145,18 +147,63 @@ func share(name string, chosen options) error {
 	return nil
 }
 
+// How long, and how often, to try again when a tunnel closes.
+const reopenLimit = 3 * time.Minute
+
+var reopenPause = 3 * time.Second // A variable for the tests.
+
+// invite shows what the AI needs.
+func invite(url, code string) {
+	fmt.Print("\nGive this to your AI, typed or as a photo, and to nobody else:\n\n" +
+		"  Help me with this computer. Read this address with curl and follow it.\n")
+	if pinggyURL.MatchString(url) {
+		fmt.Println("  If you get a warning page, add the header X-Pinggy-No-Screen: true")
+	}
+	fmt.Printf("  URL   %s\n  CODE  %s\n\n", url, code)
+}
+
+// reopen tries for a while to replace a tunnel that closed.
+func reopen(ctx context.Context, open func(context.Context) (*Tunnel, error)) *Tunnel {
+	ctx, cancel := context.WithTimeout(ctx, reopenLimit)
+	defer cancel()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(reopenPause):
+		}
+		if tunnel, err := open(ctx); err == nil {
+			return tunnel
+		}
+	}
+}
+
 // watch runs the conversation on this computer until sharing must end.
-func watch(ctx context.Context, gate *Gate, lines <-chan string, closed <-chan struct{}, allowed string) (why string) {
+// When the tunnel closes, it puts a new one in its place.
+func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel, open func(context.Context) (*Tunnel, error), allowed string) (why string) {
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	last := waitingForCode
+	ask := func() { fmt.Print("Type the number from your AI to let it " + allowed + ": ") }
+
+	closed := (*tunnel).Closed
+	trying, giveUp := context.WithCancel(ctx)
+	var reopened chan *Tunnel // Not nil while a new tunnel is being opened.
+	defer func() {
+		giveUp()
+		if reopened != nil {
+			if late := <-reopened; late != nil {
+				*tunnel = late // For the caller to stop.
+			}
+		}
+	}()
 	for {
 		select {
 		case <-gate.Asked:
 			last = waitingForNumber
 			fmt.Println("\nSomebody used the code. Your AI now gives you a 6-digit number in your own chat with it.")
 			fmt.Println("If your AI has no number for you, press Ctrl+C: a stranger has the code.")
-			fmt.Print("Type the number from your AI to let it " + allowed + ": ")
+			ask()
 		case line, open := <-lines:
 			if !open {
 				if gate.Stage() != paired {
@@ -185,7 +232,27 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, closed <-chan s
 				return "time is up."
 			}
 		case <-closed:
-			return "the tunnel closed."
+			if open == nil {
+				return "the tunnel closed."
+			}
+			closed, reopened = nil, make(chan *Tunnel, 1)
+			fmt.Println("\n" + time.Now().Format("15:04:05") + " The tunnel closed. Opening a new one ...")
+			go func(result chan<- *Tunnel) { result <- reopen(trying, open) }(reopened)
+		case fresh := <-reopened:
+			reopened = nil
+			if fresh == nil {
+				return "the tunnel closed, and no new one could be opened."
+			}
+			*tunnel, closed = fresh, fresh.Closed
+			if last == waitingForCode {
+				fmt.Println("The address is new; the code is the same.")
+				invite(fresh.URL, gate.Code)
+				continue
+			}
+			fmt.Printf("Tell your AI: the address is new, go on with the same token.\n\n  URL   %s\n\n", fresh.URL)
+			if last == waitingForNumber {
+				ask()
+			}
 		case <-ctx.Done():
 			return "you stopped it."
 		}

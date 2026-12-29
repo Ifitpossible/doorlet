@@ -43,4 +43,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Real tunnels, from outside and back
-        run: go test -tags tunnel -run TestRealTunnel -v .
+        run: go test -tags tunnel -run TestReal -v .

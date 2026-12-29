@@ -36,6 +36,8 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | | 實測（2026-12-29） |
 |---|---|
 | ChatGPT 一般聊天（GPT-6.2 Sol） | 可以，不用設定 |
+| Gemini 任務模式 | 連得到，完整流程還沒測完 |
+| Gemini 一般聊天 | 不行 |
 | Claude Code 雲端 | 可以，要先在環境的 Allowed domains 加上 `*.free.pinggy.net` |
 
 其他 AI 還沒測過。不確定時，直接請它試；連不到的 AI 應該會告訴你。如果它說連上了，你的電腦卻沒有要你輸入數字，那就是它編的。
@@ -81,7 +83,7 @@ curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/r
 - 程式只監聽 `127.0.0.1`，但通道會讓它**可從網際網路連到**，所以真正的防線是下面兩關。
 - 第一關：隨機配對碼，約 137 位元，限用一次、5 分鐘失效。
 - 第二關：AI 產生的 6 位數，由你輸入。電腦畫面不會顯示這個數字，在你輸入之前也不會顯示對方送來的任何文字，所以偷拍到配對碼的人無法藉由畫面騙你同意。輸錯 3 次就結束。
-- 時間到、沒人能操作或通道中斷時，會自動斷線並結束。電腦睡眠的時間也計入。
+- 時間到或沒人能操作時，會自動斷線並結束。通道中斷時會自動重開，畫面顯示新網址；已配對的 AI 拿到新網址就能繼續，不用重新配對。3 分鐘內開不起來就結束。電腦睡眠的時間也計入。
 
 **配對後能做什麼**
 
@@ -109,7 +111,7 @@ curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/r
 - 在 macOS 與 Linux 上強制終止 pocketlink（`kill -9`）時，執行中的指令可能留下。Windows 會自動結束。
 - 知道網址的人可以大量送出請求，讓連線變慢。
 - pinggy.io 給的網址裡含有你的**對外 IP**，拿到網址的人看得到。
-- 匿名通道沒有可用性保證；pinggy.io 免費版最長 60 分鐘。使用時受 [Pinggy](https://pinggy.io/terms_of_service/) 或 [Cloudflare](https://www.cloudflare.com/website-terms/) 的條款約束。
+- 匿名通道沒有可用性保證；pinggy.io 免費版每 60 分鐘會換一次網址。使用時受 [Pinggy](https://pinggy.io/terms_of_service/) 或 [Cloudflare](https://www.cloudflare.com/website-terms/) 的條款約束。
 
 ## AI 端
 

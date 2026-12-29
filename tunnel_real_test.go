@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -157,5 +158,77 @@ func TestRealTunnel(t *testing.T) {
 				t.Error("the tunnel stayed")
 			}
 		})
+	}
+}
+
+// Cuts a real tunnel after pairing: the token must work at the new address,
+// also for an AI whose requests look like a browser's.
+func TestRealReopen(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder, _ := testFolder(t)
+	gate := newGate(time.Hour, time.Now)
+	server := newServer(newHandler(folder.service(func(string) {}), gate, func(string) {}))
+	go func() { _ = server.Serve(listener) }()
+	defer server.Close()
+	opened := make(chan *Tunnel, 2)
+	open := func(ctx context.Context) (*Tunnel, error) {
+		tunnel, err := openPinggy(ctx, listener.Addr().String())
+		if err == nil {
+			opened <- tunnel
+		}
+		return tunnel, err
+	}
+	tunnel, err := open(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, stop := make(chan string), make(chan string, 1)
+	watching, stopWatching := context.WithCancel(ctx)
+	go func() { stop <- watch(watching, gate, lines, &tunnel, open, "read") }()
+	defer func() {
+		stopWatching()
+		<-stop
+		tunnel.Stop()
+	}()
+
+	ask := func(url, body string, headers ...string) string {
+		for ctx.Err() == nil {
+			request, _ := http.NewRequestWithContext(ctx, map[bool]string{true: "GET", false: "POST"}[body == ""], url, strings.NewReader(body))
+			for _, header := range headers {
+				name, value, _ := strings.Cut(header, ": ")
+				request.Header.Set(name, value)
+			}
+			if reply, err := http.DefaultClient.Do(request); err == nil {
+				data, _ := io.ReadAll(reply.Body)
+				reply.Body.Close()
+				if reply.StatusCode == 200 {
+					return string(data)
+				}
+				t.Log(reply.Status)
+			}
+			time.Sleep(3 * time.Second)
+		}
+		return ""
+	}
+	browser := "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36"
+	first := <-opened
+	if page := ask(first.URL, "", browser, noWarning); !strings.HasPrefix(page, "pocketlink:") {
+		t.Errorf("%.80q", page)
+	}
+	file := ask(first.URL+"/pair", `{"code":"`+gate.Code+`","number":"123456"}`, browser, noWarning, "Accept: text/plain")
+	lines <- "123456"
+	first.Stop()
+	second := <-opened
+	if second.URL == first.URL {
+		t.Log("the same address again")
+	}
+	headers := append(strings.Split(strings.TrimSpace(file), "\n"), browser)
+	if tools := ask(second.URL+"/tools", "", headers...); !strings.Contains(tools, "/tool/read_file") {
+		t.Errorf("%.80q", tools)
 	}
 }

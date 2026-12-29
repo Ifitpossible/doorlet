@@ -223,7 +223,7 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 			return
 		}
 		if r.Header.Get("Accept") == "text/plain" { // A file for curl -H @file, as in the guide.
-			say(w, http.StatusOK, "Authorization: Bearer "+token+"\n")
+			say(w, http.StatusOK, "Authorization: Bearer "+token+"\n"+noWarning+"\n")
 			return
 		}
 		send(w, http.StatusOK, object{"token": token})
@@ -281,6 +281,9 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 
 var plainHost = regexp.MustCompile(`^[A-Za-z0-9.-]+(:[0-9]+)?$`)
 
+// Without this, pinggy.io shows a page of its own to whatever looks like a browser.
+const noWarning = "X-Pinggy-No-Screen: true"
+
 // guide tells an AI that has a shell how to pair and work with curl alone. It
 // is public, so it says nothing about this computer.
 func guide(host string) string {
@@ -299,7 +302,7 @@ You need the CODE that the person gave you. It works once.
 
    umask 077
    N=$(od -An -N4 -tu4 /dev/urandom | awk '{printf "%06d", $1 % 1000000}')
-   curl -sSf BASE/pair -H 'Accept: text/plain' -o pocketlink.auth -d '{"code":"CODE","number":"'$N'"}' && echo "number: $N"
+   curl -sSf BASE/pair -H 'Accept: text/plain' -H '`+noWarning+`' -o pocketlink.auth -d '{"code":"CODE","number":"'$N'"}' && echo "number: $N"
 
    Error 403 means that the code is wrong, expired or already used. If the
    person has just started pocketlink, somebody else may have used the code:
@@ -308,7 +311,8 @@ You need the CODE that the person gave you. It works once.
 2. Tell the person the number, and wait until they say that they typed it on
    that computer. Before that the token opens nothing, and you get "Waiting".
    It works until they end the session or its time is up; then start again
-   with a new URL and CODE.
+   with a new URL and CODE. If only the address stops working, ask them for
+   the new one on their screen, and go on with the same token.
 
 3. See what you can do, then do it. The body is the tool's only argument:
 

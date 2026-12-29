@@ -20,6 +20,7 @@ const (
 	pinggyKey     = "SHA256:nFd5rfJMGuZXvfeRzJ/BtT3TfksAxTWMajcrHRcI7AM"
 	maxForwarded  = 64
 	aliveInterval = 20 * time.Second
+	aliveLimit    = time.Minute // A shorter pause of the network does no harm.
 )
 
 var pinggyURL = regexp.MustCompile(`https://[a-z0-9-]+(\.[a-z0-9-]+)*\.free\.pinggy\.(net|link|io)`)
@@ -128,7 +129,7 @@ func keepAlive(client *ssh.Client, closed <-chan struct{}) {
 			if err == nil {
 				continue
 			}
-		case <-time.After(aliveInterval):
+		case <-time.After(aliveLimit):
 		}
 		client.Close()
 		return
