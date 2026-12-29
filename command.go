@@ -38,6 +38,7 @@ type Commands struct {
 	last  int
 	known map[string]*command // Until the AI has read how they ended.
 	past  map[string]string   // The last answers of the others, in case one got lost.
+	order []string            // The ids in past, the oldest answer first.
 	ended bool
 }
 
@@ -205,8 +206,9 @@ func (s *Commands) finish(c *command) string {
 	answer := joinLines(c.unread(true), "["+c.result+"]")
 	delete(s.known, c.id)
 	s.past[c.id] = answer
-	for id := 1; len(s.past) > maxPast; id++ {
-		delete(s.past, strconv.Itoa(id)) // The oldest first.
+	if s.order = append(s.order, c.id); len(s.order) > maxPast {
+		delete(s.past, s.order[0])
+		s.order = s.order[1:]
 	}
 	return answer
 }

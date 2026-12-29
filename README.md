@@ -92,7 +92,7 @@ Environment variables: `POCKETLINK_CACHE` moves the cache, `POCKETLINK_BASE` cha
 - Started as administrator (root), it gives the AI those rights too, and the screen says so. Avoid that unless you need it.
 - Commands get no keyboard input, so they cannot answer a password prompt for you.
 - Disconnecting ends all running commands. Programs that detach on purpose, such as an installed service, are an exception. Those started with `sudo` may be impossible to end; you then see a warning.
-- While you select text in a Windows console, the screen pauses and new commands wait until you press `Esc`. The time limit still holds.
+- While you select text in a Windows console, the screen pauses. New commands wait until you press `Esc`, and are refused after about 20 seconds. The time limit still holds.
 - `--read-only` can only list, read and search the text files of one folder. It refuses symbolic links, home and system folders, and files whose names look like passwords or keys (the list is in `folder.go`; **best effort, not a guarantee**).
 
 **Which programs run**

@@ -291,7 +291,7 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel
 				return "the tunnel closed."
 			}
 			closed, reopened = nil, make(chan *Tunnel, 1)
-			if until.IsZero() || time.Since(opened) > time.Minute { // Not one that keeps closing at once.
+			if until.IsZero() || time.Since(opened) > 10*time.Second { // Not one that keeps closing at once.
 				until = time.Now().Add(reopenLimit)
 			}
 			say("\n" + time.Now().Format("15:04:05") + " The tunnel closed. Opening a new one ...\n")

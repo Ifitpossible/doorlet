@@ -102,6 +102,10 @@ func TestSlowCommand(t *testing.T) {
 		s.last++
 		s.finish(&command{id: strconv.Itoa(s.last), result: "exit code 0"})
 	}
+	s.finish(&command{id: "0", result: "stopped"}) // Began long ago, but ended last.
+	if again, err := s.commandOutput(ctx, "0"); !strings.HasSuffix(again, "[stopped]") || err != nil {
+		t.Errorf("forgot the newest: %q, %v", again, err)
+	}
 	if again, err := s.stopCommand(ctx, c.id); err == nil || again != "" || len(s.past) != maxPast {
 		t.Errorf("kept too long: %q, %v, %d", again, err, len(s.past))
 	}
