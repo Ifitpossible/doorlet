@@ -1,0 +1,83 @@
+#!/bin/sh
+# Fetches one fixed version of pocketlink into your own cache folder, checks it,
+# and runs it. No administrator rights. All code is inside functions, so that a
+# download cut short runs nothing.
+set -eu
+
+version='@VERSION@'
+sums='@SUMS@'
+
+main() {
+    base=${POCKETLINK_BASE:-https://github.com/Ifitpossible/pocketlink/releases/download/$version}
+    cache=${POCKETLINK_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/pocketlink}
+
+    case $(uname -s) in
+        Linux) os=linux ;;
+        Darwin) os=darwin ;;
+        *) stop "this system is not supported: $(uname -s)" ;;
+    esac
+    case $(uname -m) in
+        x86_64 | amd64) arch=amd64 ;;
+        aarch64 | arm64) arch=arm64 ;;
+        armv6l | armv7l | armv8l) arch=arm ;;
+        i386 | i686) arch=386 ;;
+        *) stop "this processor is not supported: $(uname -m)" ;;
+    esac
+    name=pocketlink-$os-$arch
+
+    want=$(echo "$sums" | awk -v name="$name" '$2 == name { print $1 }')
+    [ ${#want} -eq 64 ] || stop "no checksum for $name"
+
+    umask 077
+    mkdir -p "$cache"
+    cache=$(cd "$cache" && pwd -P)
+    # Nobody else may be able to swap the program between the check and the run.
+    [ -O "$cache" ] || stop "$cache belongs to somebody else"
+    case $(ls -ld "$cache") in
+        ?????w* | ????????w*) stop "others can change $cache (fix: chmod 700)" ;;
+    esac
+
+    program=$cache/$name
+    if [ ! -f "$program" ] || [ "$(sum "$program")" != "$want" ]; then
+        echo "Downloading pocketlink $version from $base ..."
+        new=$(mktemp "$cache/new.XXXXXX")
+        trap 'rm -f "$new"' EXIT
+        trap 'exit 1' HUP INT TERM
+        get "$base/$name" "$new"
+        [ "$(sum "$new")" = "$want" ] || stop "the download does not match its checksum; nothing was run"
+        chmod 700 "$new"
+        mv -f "$new" "$program"
+        trap - EXIT HUP INT TERM
+    fi
+    POCKETLINK_CACHE=$cache exec "$program" "$@"
+}
+
+stop() {
+    echo "pocketlink: $1" >&2
+    exit 1
+}
+
+get() {
+    if command -v curl >/dev/null 2>&1; then
+        case $1 in https:*) only='=https' ;; *) only='=http,https' ;; esac
+        curl -fsSL --proto "$only" --proto-redir "$only" -o "$2" "$1" || stop "cannot download $1"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O "$2" "$1" || stop "cannot download $1"
+    else
+        stop "curl or wget is needed"
+    fi
+}
+
+sum() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | cut -d' ' -f1
+    elif command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$1" | cut -d' ' -f1
+    elif command -v openssl >/dev/null 2>&1; then
+        openssl dgst -sha256 "$1" | sed 's/.* //'
+    else
+        stop "no tool to check SHA-256 (sha256sum, shasum or openssl)"
+    fi
+}
+
+{ main "$@"; exit; }
