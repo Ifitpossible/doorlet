@@ -77,6 +77,26 @@ func TestPinnedPinggy(t *testing.T) {
 	client.Close()
 }
 
+// waitForName asks Cloudflare whether a new name exists yet. Asking this
+// computer too early would make it remember for minutes that there is none.
+func waitForName(t *testing.T, name string) {
+	for range 40 {
+		request, _ := http.NewRequest("GET", "https://cloudflare-dns.com/dns-query?type=A&name="+name, nil)
+		request.Header.Set("Accept", "application/dns-json")
+		if reply, err := http.DefaultClient.Do(request); err == nil {
+			var found struct{ Answer []any }
+			err = json.NewDecoder(reply.Body).Decode(&found)
+			reply.Body.Close()
+			if err == nil && len(found.Answer) > 0 {
+				time.Sleep(3 * time.Second)
+				return
+			}
+		}
+		time.Sleep(3 * time.Second)
+	}
+	t.Log("the new name did not appear in time")
+}
+
 // These go through the real network, from here to outside and back. Run them
 // by hand or in CI: go test -tags tunnel -run TestRealTunnel -v .
 func TestRealTunnel(t *testing.T) {
@@ -90,8 +110,8 @@ func TestRealTunnel(t *testing.T) {
 				return nil, err
 			}
 			tunnel, err := openTunnel(ctx, program, address)
-			if err == nil { // The new name takes a moment, and asking too early can cache its absence.
-				time.Sleep(15 * time.Second)
+			if err == nil {
+				waitForName(t, strings.TrimPrefix(tunnel.URL, "https://"))
 			}
 			return tunnel, err
 		},

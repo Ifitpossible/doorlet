@@ -1,1 +1,5 @@
 dist/
+/pocketlink
+/pocketlink.exe
+*.test
+*.test.exe

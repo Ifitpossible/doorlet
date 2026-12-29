@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -79,7 +80,7 @@ var _ = [1]struct{}{}[unsafe.Sizeof(jobLimits{})-80-8*unsafe.Sizeof(uintptr(0))]
 // startTied puts the child in a job that Windows ends when pocketlink ends,
 // even if it is killed. Whatever the child starts is in the job as well. The
 // returned function ends what the child left behind.
-func startTied(command *exec.Cmd) (func(), error) {
+func startTied(command *exec.Cmd) (func() bool, error) {
 	const extendedLimits, killOnClose = 9, 0x2000
 	kernel := syscall.NewLazyDLL("kernel32.dll")
 	job, _, err := kernel.NewProc("CreateJobObjectW").Call(0, 0)
@@ -87,7 +88,7 @@ func startTied(command *exec.Cmd) (func(), error) {
 		return nil, err
 	}
 	// Closing the job handle ends the child, so it stays open until then.
-	closeJob := func() { _ = syscall.CloseHandle(syscall.Handle(job)) }
+	closeJob := func() bool { return syscall.CloseHandle(syscall.Handle(job)) == nil }
 	info := jobLimits{flags: killOnClose}
 	ok, _, err := kernel.NewProc("SetInformationJobObject").Call(job, extendedLimits, uintptr(unsafe.Pointer(&info)), unsafe.Sizeof(info))
 	if ok == 0 {
@@ -130,12 +131,22 @@ func shellCommand(ctx context.Context, text string) *exec.Cmd {
 		// change this window.
 		noWindow = 0x08000000
 		before   = "try { [Console]::OutputEncoding = $OutputEncoding = [Text.UTF8Encoding]::new($false) } catch {}\n$ProgressPreference = 'SilentlyContinue'\n$global:LASTEXITCODE = $null\n"
-		after    = "\nif ($?) { exit 0 }\nif ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }\nexit 1"
+		// PowerShell 5.1 calls it a failure when a program with exit code 0 wrote
+		// to a redirected error output (2>&1), so that one is let through.
+		after = "\nif ($?) { exit 0 }\nif ($LASTEXITCODE) { exit $LASTEXITCODE }\nif ($LASTEXITCODE -eq 0 -and $Error.Count -and $Error[0].FullyQualifiedErrorId -like 'NativeCommandError*') { exit 0 }\nexit 1"
 	)
 	program := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
 	command := exec.CommandContext(ctx, program, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", before+text+after)
 	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: noWindow}
 	return command
+}
+
+// shellEnvironment leaves out where PowerShell 7 looks for modules: with that,
+// Windows PowerShell cannot load its own. It finds them by itself.
+func shellEnvironment() []string {
+	return slices.DeleteFunc(os.Environ(), func(setting string) bool {
+		return strings.HasPrefix(strings.ToUpper(setting), "PSMODULEPATH=")
+	})
 }
 
 func isAdministrator() bool {

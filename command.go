@@ -1,10 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"os/user"
 	"regexp"
@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -40,13 +41,16 @@ type Commands struct {
 
 type command struct {
 	id   string
+	text string
 	stop context.CancelFunc
 	done chan struct{}
 
+	begun  atomic.Bool // False while the screen has not shown it yet.
 	mu     sync.Mutex
 	output []byte
 	lost   bool
-	result string // Set before done closes.
+	result string // These two are set before done closes.
+	gone   bool   // Nothing it started is left.
 }
 
 func newCommands(folder string, log func(string)) *Commands {
@@ -59,20 +63,37 @@ func (c *command) Write(data []byte) (int, error) {
 	defer c.mu.Unlock()
 	c.output = append(c.output, data...)
 	if extra := len(c.output) - maxOutput; extra > 0 {
+		// Do not begin in the middle of a character, or better of a line.
+		if end := bytes.IndexByte(c.output[extra:min(extra+4096, len(c.output))], '\n'); end >= 0 {
+			extra += end + 1
+		}
+		for extra < len(c.output) && !utf8.RuneStart(c.output[extra]) {
+			extra++
+		}
 		c.output, c.lost = slices.Clone(c.output[extra:]), true
 	}
 	return len(data), nil
 }
 
-// unread returns the output since the last time.
-func (c *command) unread() string {
+// unread returns the output since the last time. Until the end, half a
+// character stays for the next time.
+func (c *command) unread(ended bool) string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	text := plain(c.output)
+	whole := len(c.output)
+	for back := 1; !ended && back < utf8.UTFMax && back <= len(c.output); back++ {
+		if at := len(c.output) - back; utf8.RuneStart(c.output[at]) {
+			if !utf8.FullRune(c.output[at:]) {
+				whole = at
+			}
+			break
+		}
+	}
+	text := plain(c.output[:whole])
 	if c.lost {
 		text = "[earlier output was dropped]\n" + text
 	}
-	c.output, c.lost = nil, false
+	c.output, c.lost = slices.Clone(c.output[whole:]), false
 	return text
 }
 
@@ -90,34 +111,40 @@ func plain(output []byte) string {
 	return clean(strings.ReplaceAll(strings.Join(lines, "\n"), "\x00", ""))
 }
 
-func (s *Commands) start(text string) (*command, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.ended {
-		return nil, errors.New("The session has ended.")
-	}
-	if len(s.known) >= maxCommands {
-		ids := []string{}
-		for id := range s.known {
-			ids = append(ids, id)
-		}
-		slices.Sort(ids)
-		return nil, errors.New("Too many commands at once. First stop or finish reading these ids: " + strings.Join(ids, ", "))
-	}
-	s.last++
+func (s *Commands) start(ctx context.Context, text string) (*command, error) {
 	// Not tied to the request: a slow command goes on after its first answer.
 	running, stop := context.WithCancel(context.Background())
-	c := &command{id: strconv.Itoa(s.last), stop: stop, done: make(chan struct{})}
-	// The screen shows every command in full, and before it runs.
+	c := &command{text: text, stop: stop, done: make(chan struct{})}
+	if err := s.enter(c); err != nil {
+		stop()
+		return nil, err
+	}
+	// The screen shows every command in full, and before it runs. Printing can
+	// block, for example while somebody selects text in a Windows console, so
+	// no lock is held here; look again afterwards whether it should still run.
 	s.log("run #" + c.id + ": " + strings.ReplaceAll(clean(strings.TrimSpace(text)), "\n", "\n            "))
+	refuse := func(why string) (*command, error) {
+		stop()
+		c.result = "not run"
+		close(c.done)
+		s.forget(c)
+		go s.log("    #" + c.id + ": not run: " + clean(why))
+		return nil, errors.New("The command was not run: " + why)
+	}
+	c.begun.Store(true) // Before looking at running: see Stop.
+	if ctx.Err() != nil {
+		return refuse("the AI stopped waiting")
+	}
+	if running.Err() != nil {
+		return refuse("the session has ended")
+	}
 
 	program := shellCommand(running, text)
 	program.Dir, program.Stdout, program.Stderr = s.folder, c, c
-	program.Env = append(os.Environ(), "TERM=dumb", "NO_COLOR=1", "PAGER=cat", "GIT_PAGER=cat")
+	program.Env = append(shellEnvironment(), "TERM=dumb", "NO_COLOR=1", "PAGER=cat", "GIT_PAGER=cat")
 	program.WaitDelay = 2 * time.Second // For background programs that keep the output open.
 	began, started := time.Now(), make(chan error, 1)
 	go func() {
-		defer stop()
 		// Linux ends the child with the thread that started it, so keep the thread.
 		runtime.LockOSThread()
 		finish, err := startTied(program)
@@ -126,7 +153,7 @@ func (s *Commands) start(text string) (*command, error) {
 			return
 		}
 		err = program.Wait()
-		finish()
+		c.gone = finish()
 		switch {
 		case running.Err() != nil:
 			c.result = "stopped"
@@ -135,14 +162,59 @@ func (s *Commands) start(text string) (*command, error) {
 		default:
 			c.result = "exit code " + strconv.Itoa(program.ProcessState.ExitCode())
 		}
-		s.log(fmt.Sprintf("    #%s: %s, after %.1f s", c.id, c.result, time.Since(began).Seconds()))
+		if !c.gone {
+			c.result += "; something it started is still running"
+		}
+		stop()
 		close(c.done)
+		s.log(fmt.Sprintf("    #%s: %s, after %.1f s", c.id, c.result, time.Since(began).Seconds()))
 	}()
 	if err := <-started; err != nil {
-		return nil, errors.New("The command could not be started: " + err.Error())
+		return refuse(err.Error())
 	}
-	s.known[c.id] = c
 	return c, nil
+}
+
+// enter gives the command an id and a place, unless the session has ended.
+func (s *Commands) enter(c *command) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.ended {
+		return errors.New("The session has ended.")
+	}
+	if len(s.known) >= maxCommands {
+		return errors.New("Too many commands at once. First stop these or read how they ended:\n" + s.list())
+	}
+	s.last++
+	c.id = strconv.Itoa(s.last)
+	s.known[c.id] = c
+	return nil
+}
+
+func (s *Commands) forget(c *command) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.known, c.id)
+}
+
+// list describes the known commands. The caller holds the lock.
+func (s *Commands) list() string {
+	lines := []string{}
+	for id := range s.last {
+		if c := s.known[strconv.Itoa(id+1)]; c != nil {
+			state := "running"
+			select {
+			case <-c.done:
+				state = "ended"
+			default:
+			}
+			lines = append(lines, "id "+c.id+", "+state+": "+brief(c.text))
+		}
+	}
+	if len(lines) == 0 {
+		return "[no commands are running]"
+	}
+	return strings.Join(lines, "\n")
 }
 
 // report waits a little for the end, then returns the new output.
@@ -155,12 +227,10 @@ func (s *Commands) report(ctx context.Context, c *command, patience time.Duratio
 	}
 	select {
 	case <-c.done:
-		s.mu.Lock()
-		delete(s.known, c.id)
-		s.mu.Unlock()
-		return joinLines(c.unread(), "["+c.result+"]"), nil
+		s.forget(c)
+		return joinLines(c.unread(true), "["+c.result+"]"), nil
 	default:
-		return joinLines(c.unread(), "[still running; use command_output or stop_command with id "+c.id+"]"), nil
+		return joinLines(c.unread(false), "[still running; use command_output or stop_command with id "+c.id+"]"), nil
 	}
 }
 
@@ -184,7 +254,7 @@ func (s *Commands) runCommand(ctx context.Context, text string) (string, error) 
 	if strings.TrimSpace(text) == "" {
 		return "", errors.New("The command is empty.")
 	}
-	c, err := s.start(text)
+	c, err := s.start(ctx, text)
 	if err != nil {
 		return "", err
 	}
@@ -192,6 +262,11 @@ func (s *Commands) runCommand(ctx context.Context, text string) (string, error) 
 }
 
 func (s *Commands) commandOutput(ctx context.Context, id string) (string, error) {
+	if strings.TrimSpace(id) == "" {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.list(), nil
+	}
 	c, err := s.find(id)
 	if err != nil {
 		return "", err
@@ -220,15 +295,19 @@ func (s *Commands) Stop() bool {
 	for _, c := range left {
 		c.stop()
 	}
-	limit := time.After(5 * time.Second)
+	limit, gone := time.After(5*time.Second), true
 	for _, c := range left {
+		if !c.begun.Load() {
+			continue // It will see that it was stopped, and not run.
+		}
 		select {
 		case <-c.done:
+			gone = gone && c.gone
 		case <-limit:
 			return false
 		}
 	}
-	return true
+	return gone
 }
 
 func (s *Commands) service() Service {
@@ -239,7 +318,7 @@ func (s *Commands) service() Service {
 				"After %.0f seconds you get the output so far and an id. "+
 				"What a command leaves in the background ends with it, so run a server in the foreground and read it by its id.",
 				systemName(), shellName(), s.folder, commandWaits.Seconds())},
-		{name: "command_output", argument: "id", hint: "The id from run_command.", reads: true, run: s.commandOutput,
+		{name: "command_output", argument: "id", hint: "The id from run_command; leave it out to list the commands.", optional: true, reads: true, run: s.commandOutput,
 			description: "Wait for a command that is still running, and get its new output."},
 		{name: "stop_command", argument: "id", hint: "The id from run_command.", run: s.stopCommand,
 			description: "Stop a command that is still running, and everything it started."},

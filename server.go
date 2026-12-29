@@ -255,7 +255,8 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 			say(w, http.StatusRequestEntityTooLarge, "The body is too long.\n")
 			return
 		}
-		text, err := wanted.run(ctx, string(body))
+		// A "here document", as in the guide, always ends with a line break.
+		text, err := wanted.run(ctx, strings.TrimRight(string(body), "\r\n"))
 		if err != nil {
 			say(w, http.StatusBadRequest, err.Error()+"\n")
 			return

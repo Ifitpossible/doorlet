@@ -239,7 +239,7 @@ func openTunnel(ctx context.Context, program, address string) (*Tunnel, error) {
 		if err != nil {
 			return
 		}
-		defer finish()
+		defer func() { _ = finish() }()
 		// Keep reading, or cloudflared blocks on a full pipe.
 		url, connected := "", false
 		for lines := bufio.NewScanner(output); lines.Scan(); {

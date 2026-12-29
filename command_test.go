@@ -23,7 +23,7 @@ func onEach(unix, windows string) string {
 
 func testCommands(t *testing.T) (*Commands, string) {
 	folder := t.TempDir()
-	s := newCommands(folder, func(text string) { t.Log(text) })
+	s := newCommands(folder, func(string) {})
 	t.Cleanup(func() {
 		if !s.Stop() {
 			t.Error("a command stayed")
@@ -47,6 +47,8 @@ func TestCommandResults(t *testing.T) {
 		{onEach(`printf '\033[31mred\033[0m\r\n'`, `[Console]::Write([char]27 + "[31mred" + [char]27 + "[0m")`), "red\n[exit code 0]"},
 		{"echo 你好", "你好\n[exit code 0]"},
 		{onEach("cat", "[Console]::In.ReadToEnd()"), "[exit code 0]"}, // No keyboard, so this must not wait.
+		{onEach("true; false", "cmd /c exit 0; Get-Item missing"), "[exit code 1]"},
+		{onEach("echo x >&2", `cmd /c "echo x>&2" 2>&1 | Out-Null; cmd /c "echo x>&2" 2>&1`), "[exit code 0]"},
 	} {
 		if runtime.GOOS == "windows" && strings.HasPrefix(c.command, `echo "it's`) {
 			c.command, c.want = `echo 'say "hi"' "it's"`, "say \"hi\"\nit's\n[exit code 0]"
@@ -66,7 +68,7 @@ func TestCommandResults(t *testing.T) {
 
 func TestSlowCommand(t *testing.T) {
 	s, _ := testCommands(t)
-	c, err := s.start("echo first; sleep 2; echo second")
+	c, err := s.start(ctx, "echo first; sleep 2; echo second")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,8 +117,8 @@ func TestStopTakesEverythingAlong(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s, folder := testCommands(t)
 			beat := filepath.Join(folder, "beat")
-			c, err := s.start(onEach(
-				`sh -c 'while :; do date >> beat; sleep 0.1; done' & wait`,
+			c, err := s.start(ctx, onEach(
+				`set -m; sh -c 'while :; do date >> beat; sleep 0.1; done' & wait`,
 				`powershell -NoProfile -Command "while (1) { Add-Content beat x; Start-Sleep -Milliseconds 100 }"`))
 			if err != nil {
 				t.Fatal(err)
@@ -162,11 +164,11 @@ func TestBackgroundEndsWithItsCommand(t *testing.T) {
 func TestTooManyCommandsAndTooMuchOutput(t *testing.T) {
 	s, _ := testCommands(t)
 	for range maxCommands {
-		if _, err := s.start("sleep 60"); err != nil {
+		if _, err := s.start(ctx, "sleep 60"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := s.start("echo no"); err == nil || !strings.Contains(err.Error(), "1, 2, 3") {
+	if _, err := s.start(ctx, "echo no"); err == nil || !strings.Contains(err.Error(), "id 8, running") {
 		t.Error(err)
 	}
 	var c command
@@ -174,8 +176,83 @@ func TestTooManyCommandsAndTooMuchOutput(t *testing.T) {
 		_, _ = c.Write([]byte(strings.Repeat("x", maxOutput-1) + "\n"))
 	}
 	_, _ = c.Write([]byte("the end"))
-	if got := c.unread(); len(got) > maxOutput+100 || !strings.HasPrefix(got, "[earlier") || !strings.HasSuffix(got, "the end") {
+	if got := c.unread(true); len(got) > maxOutput+100 || !strings.HasPrefix(got, "[earlier") || !strings.HasSuffix(got, "the end") {
 		t.Errorf("%d bytes", len(got))
+	}
+}
+
+func TestHalfCharacters(t *testing.T) {
+	var c command
+	word := []byte("你好")
+	_, _ = c.Write(word[:4])
+	first := c.unread(false)
+	_, _ = c.Write(word[4:])
+	if got := first + "|" + c.unread(false); got != "你|好" {
+		t.Errorf("%q", got)
+	}
+	_, _ = c.Write(word[:2])
+	if got := c.unread(false) + "|" + c.unread(true); got == "|" {
+		t.Error("the last bytes were lost")
+	}
+	_, _ = c.Write([]byte(strings.Repeat("好", maxOutput/3+10)))
+	if got := c.unread(true); strings.Trim(strings.TrimPrefix(got, "[earlier output was dropped]\n"), "好") != "" {
+		t.Error("cut inside a character")
+	}
+}
+
+// Selecting text in a Windows console stops everything that prints.
+func TestFrozenScreen(t *testing.T) {
+	folder := t.TempDir()
+	thaw, printing := make(chan struct{}), make(chan struct{}, 9)
+	frozen := false
+	s := newCommands(folder, func(string) {
+		if frozen {
+			printing <- struct{}{}
+			<-thaw
+		}
+	})
+	slow, err := s.start(ctx, "sleep 60")
+	if err != nil {
+		t.Fatal(err)
+	}
+	frozen = true
+	answer := make(chan error)
+	go func() {
+		_, err := s.runCommand(ctx, "echo late > late.txt")
+		answer <- err
+	}()
+	<-printing
+	if got, err := s.report(ctx, slow, 0); err != nil || !strings.Contains(got, "still running") {
+		t.Error(got, err)
+	}
+	start := time.Now()
+	if !s.Stop() || time.Since(start) > 4*time.Second {
+		t.Error("the end had to wait for the screen")
+	}
+	close(thaw)
+	if err := <-answer; err == nil {
+		t.Error("ran after the end")
+	}
+	if _, err := os.Stat(filepath.Join(folder, "late.txt")); err == nil {
+		t.Error("ran after the end")
+	}
+}
+
+func TestNobodyWaits(t *testing.T) {
+	s, _ := testCommands(t)
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := s.start(gone, "echo no"); err == nil {
+		t.Error("ran a command that nobody waits for")
+	}
+	if got, err := s.commandOutput(ctx, ""); got != "[no commands are running]" || err != nil {
+		t.Error(got, err)
+	}
+	if _, err := s.start(ctx, "sleep 60"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.commandOutput(ctx, "\n"); got != `id 2, running: "sleep 60"` {
+		t.Error(got)
 	}
 }
 
@@ -190,7 +267,11 @@ func TestPlain(t *testing.T) {
 
 func TestScreenShowsTheWholeCommand(t *testing.T) {
 	var shown string
-	s := newCommands(t.TempDir(), func(text string) { shown += text + "\n" })
+	s := newCommands(t.TempDir(), func(text string) {
+		if strings.HasPrefix(text, "run") {
+			shown += text + "\n"
+		}
+	})
 	defer s.Stop()
 	_, _ = s.runCommand(ctx, "echo "+strings.Repeat("a", 3000)+"\necho \x1b[2Jlast")
 	if !strings.Contains(shown, strings.Repeat("a", 3000)) || !strings.Contains(shown, "last") || strings.Contains(shown, "\x1b") {
@@ -235,6 +316,17 @@ func TestPlainSide(t *testing.T) {
 	}
 	if err := call("command_output", "99", nil); err == nil || !strings.Contains(err.Error(), "No command") {
 		t.Error(err)
+	}
+	folderOnly, _ := testFolder(t)
+	plainFolder := httptest.NewRecorder()
+	open := newGate(time.Hour, time.Now)
+	token := open.Pair(open.Code, "123456")
+	open.Approve("123456")
+	request := httptest.NewRequest("POST", "/tool/read_file", strings.NewReader("docs/note.txt\r\n")) // As the guide does it.
+	request.Header.Set("Authorization", "Bearer "+token)
+	newHandler(folderOnly.service(func(string) {}), open, func(string) {}).ServeHTTP(plainFolder, request)
+	if plainFolder.Code != 200 || plainFolder.Body.String() != "Hello World\n\n" {
+		t.Errorf("%d %q", plainFolder.Code, plainFolder.Body)
 	}
 	if err := call("read_file", "x", nil); err == nil || !strings.Contains(err.Error(), "Unknown tool") {
 		t.Error("folder tools must not be mixed with commands:", err)

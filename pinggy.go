@@ -31,7 +31,7 @@ func dialPinggy(ctx context.Context) (*ssh.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	_ = connection.SetDeadline(time.Now().Add(20 * time.Second))
+	defer context.AfterFunc(ctx, func() { connection.Close() })()
 	secured, channels, requests, err := ssh.NewClientConn(connection, pinggyServer, &ssh.ClientConfig{
 		User:              "guest",
 		Auth:              []ssh.AuthMethod{ssh.Password("")},
@@ -47,17 +47,20 @@ func dialPinggy(ctx context.Context) (*ssh.Client, error) {
 		connection.Close()
 		return nil, err
 	}
-	_ = connection.SetDeadline(time.Time{})
 	return ssh.NewClient(secured, channels, requests), nil
 }
 
 // openPinggy starts an anonymous tunnel to this address.
 func openPinggy(ctx context.Context, address string) (*Tunnel, error) {
+	// A server that says nothing must not keep us waiting.
+	ctx, opened := context.WithTimeout(ctx, 40*time.Second)
+	defer opened()
 	client, err := dialPinggy(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("cannot reach the tunnel service pinggy.io: %w", err)
 	}
 	tunnel := &Tunnel{Closed: make(chan struct{}), stop: func() { client.Close() }}
+	defer context.AfterFunc(ctx, func() { client.Close() })()
 	go func() {
 		_ = client.Wait()
 		close(tunnel.Closed)
@@ -102,8 +105,6 @@ func openPinggy(ctx context.Context, address string) (*Tunnel, error) {
 		return fail(ctx.Err())
 	case <-tunnel.Closed:
 		return fail(errors.New("it closed the connection"))
-	case <-time.After(20 * time.Second):
-		return fail(errors.New("it gave no address"))
 	}
 	go keepAlive(client, tunnel.Closed)
 	return tunnel, nil
@@ -167,6 +168,7 @@ func forward(visitors <-chan ssh.NewChannel, address string) {
 				_, _ = io.Copy(remote, local)
 				_ = remote.CloseWrite()
 				_ = local.Close() // Our server is done, so nothing more can be asked.
+				_ = remote.Close()
 			})
 			both.Wait()
 		}()

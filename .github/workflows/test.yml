@@ -30,6 +30,8 @@ jobs:
           export POCKETLINK_BASE=http://127.0.0.1:8123 POCKETLINK_CACHE="$RUNNER_TEMP/cache"
           if [ "$RUNNER_OS" = Windows ]; then
             powershell -NoProfile -ExecutionPolicy Bypass -File dist/run.ps1 --version | tee out.txt
+            powershell -NoProfile -Command '& ([scriptblock]::Create((irm http://127.0.0.1:8123/run.ps1))) --version' | tee out2.txt
+            grep "pocketlink v0.0.0" out2.txt
           else
             sh dist/run.sh --version | tee out.txt
             curl -fsSL http://127.0.0.1:8123/run.sh | sh -s -- --version | tee -a out.txt

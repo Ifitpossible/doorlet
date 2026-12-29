@@ -83,14 +83,15 @@ curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/r
 - 預設模式：**你能做的，它都能做**，包括讀取你帳號裡的任何檔案、修改、刪除與連線到內部網路。沒有黑名單，因為那擋不住，只會讓人誤以為安全。
 - 用系統管理員（root）開啟，AI 就有管理員權限；畫面會標示出來。沒有必要就不要這樣做。
 - 指令沒有鍵盤輸入，所以不能代替你回答密碼提示。
-- 斷線時會結束所有還在執行的指令。刻意脫離的程式（例如安裝成系統服務）除外。
+- 斷線時會結束所有還在執行的指令。刻意脫離的程式（例如安裝成系統服務）除外；用 `sudo` 啟動的可能關不掉，這時會顯示警告。
+- 在 Windows 視窗裡選取文字時，畫面會暫停，新的指令要等你按 `Esc` 才會執行。時間限制不受影響。
 - `--read-only`：只能列出、讀取和搜尋一個資料夾裡的文字檔。拒絕符號連結、家目錄、系統資料夾，以及檔名像密碼或金鑰的檔案（清單在 `folder.go`；**盡力而為，不是保證**）。
 
 **執行的程式**
 
 - 啟動指令檔內含版本與校驗碼，只會執行那個版本。`cloudflared` 的版本、校驗碼與 pinggy.io 的主機金鑰都寫死在程式裡。
 - 已安裝的 `cloudflared` 會直接使用，不另外檢查。
-- 除了 Go 標準函式庫，只用 Go 團隊維護的 `golang.org/x/crypto/ssh`。
+- 除了 Go 標準函式庫，只用 Go 團隊維護的 `golang.org/x/crypto` 與 `golang.org/x/sys`。
 
 ## 不能防範的事
 
@@ -100,7 +101,7 @@ curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/r
 - **發布者的 GitHub 帳號被入侵。** 指令檔、校驗碼與執行檔都來自同一處。
 - **你的電腦已有惡意程式**，或有人能以你的帳號操作。
 - 執行檔沒有 Windows 或 Apple 的開發者簽章，系統可能警告。
-- 在 macOS 上強制終止 pocketlink（`kill -9`）時，執行中的指令可能留下。Linux 與 Windows 會自動結束。
+- 在 macOS 與 Linux 上強制終止 pocketlink（`kill -9`）時，執行中的指令可能留下。Windows 會自動結束。
 - 知道網址的人可以大量送出請求，讓連線變慢。
 - pinggy.io 給的網址裡含有你的**對外 IP**，拿到網址的人看得到。
 - 匿名通道沒有可用性保證；pinggy.io 免費版最長 60 分鐘。使用時受 [Pinggy](https://pinggy.io/terms_of_service/) 或 [Cloudflare](https://www.cloudflare.com/website-terms/) 的條款約束。
@@ -113,7 +114,7 @@ curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/r
 echo 'XXXX-XXXX-…' | pocketlink pair https://xxxx.free.pinggy.net   # 印出 6 位數，請使用者輸入
 pocketlink call run_command 'uname -a'
 pocketlink call run_command - < script.sh
-pocketlink call command_output 3   # 超過 15 秒的指令會給一個編號
+pocketlink call command_output 3   # 超過 15 秒的指令會給一個編號；不寫編號就列出全部
 pocketlink call stop_command 3
 pocketlink forget                  # 刪除 token
 ```

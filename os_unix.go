@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 	"unicode"
+
+	"golang.org/x/sys/unix"
 )
 
 const openNonblock = syscall.O_NONBLOCK // Opening a pipe must not wait.
@@ -40,26 +42,42 @@ func checkPrivate(folder string) error {
 }
 
 // endGroup also ends what the child started, in case it is only a wrapper.
-// More than once, because macOS can miss a child that is being born just then.
+// More than once, because a child may be born just then.
 func endGroup(command *exec.Cmd) error {
 	err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-	for range 5 {
-		if syscall.Kill(-command.Process.Pid, syscall.SIGKILL) == syscall.ESRCH {
-			break
+	endSession(command.Process.Pid, 5)
+	return err
+}
+
+// endSession ends every process of a session, and reports whether none is
+// left. Unlike a process group, a session also holds what "timeout" or a shell
+// with job control started. Only a program that asks for a session of its own
+// gets away, as a system service does.
+func endSession(id, rounds int) bool {
+	for range rounds {
+		left := false
+		for _, process := range liveProcesses() {
+			if session, err := unix.Getsid(process); err == nil && session == id {
+				left = true
+				_ = syscall.Kill(process, syscall.SIGKILL)
+			}
+		}
+		if !left {
+			return true
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	return err
+	return false
 }
 
 // startGroup starts the child in its own session, so that it cannot read the
 // keyboard here: only pocketlink may ask the person something. The returned
-// function ends what the child left behind.
-func startGroup(command *exec.Cmd, attributes *syscall.SysProcAttr) (func(), error) {
+// function ends what the child left behind, and reports whether that worked.
+func startGroup(command *exec.Cmd, attributes *syscall.SysProcAttr) (func() bool, error) {
 	attributes.Setsid = true
 	command.SysProcAttr = attributes
 	command.Cancel = func() error { return endGroup(command) }
-	return func() { _ = endGroup(command) }, command.Start()
+	return func() bool { return endSession(command.Process.Pid, 50) }, command.Start()
 }
 
 func shellName() string { return filepath.Base(lookShell("bash", "sh")) }
@@ -67,6 +85,8 @@ func shellName() string { return filepath.Base(lookShell("bash", "sh")) }
 func shellCommand(ctx context.Context, text string) *exec.Cmd {
 	return exec.CommandContext(ctx, lookShell("bash", "sh"), "-c", text)
 }
+
+func shellEnvironment() []string { return os.Environ() }
 
 func isAdministrator() bool { return os.Geteuid() == 0 }
 

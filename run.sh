@@ -28,6 +28,7 @@ main() {
     want=$(echo "$sums" | awk -v name="$name" '$2 == name { print $1 }')
     [ ${#want} -eq 64 ] || stop "no checksum for $name"
 
+    mask=$(umask)
     umask 077
     mkdir -p "$cache"
     cache=$(cd "$cache" && pwd -P)
@@ -50,6 +51,7 @@ main() {
         trap - EXIT HUP INT TERM
     fi
     export POCKETLINK_CACHE="$cache"
+    umask "$mask" # For the files that commands make.
     case ${1-} in
         pair | call | forget) ;; # These read what is piped to them.
         # After "curl ... | sh" the input is this script, so ask the terminal.

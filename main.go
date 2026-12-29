@@ -80,7 +80,8 @@ func share(name string, chosen options) error {
 		allowed = "run any command on this computer as " + userName()
 	}
 	// Without this, a closed output would end the program before it cleans up.
-	signal.Ignore(syscall.SIGPIPE)
+	// Not signal.Ignore: the commands would inherit that, and never end in "yes | head".
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer cancel()
 	lines := readLines(os.Stdin)
