@@ -8,7 +8,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -22,10 +21,22 @@ import (
 	"time"
 )
 
-const (
-	releaseAPI = "https://api.github.com/repos/cloudflare/cloudflared/releases/latest"
-	downloads  = "https://github.com/cloudflare/cloudflared/releases/download/"
-)
+// The one cloudflared release that pocketlink downloads. To update it, change
+// the version, run TestPinnedCloudflared and copy the checksums it prints.
+const cloudflaredVersion = "2026.12.2"
+
+const downloads = "https://github.com/cloudflare/cloudflared/releases/download/"
+
+var cloudflaredSums = map[string]string{
+	"cloudflared-darwin-amd64.tgz":  "f64432dc7b116f78f70853900cc2bb2fd8bc2d9b38acd704b23dcdce2cacfa97",
+	"cloudflared-darwin-arm64.tgz":  "9a01239dc2fbdb1af4b7ea7230db612069ae2e6a2ca4466ee70e18b04b7156e3",
+	"cloudflared-linux-386":         "ebd67ce26bd6853563b4c1d54ab08f9a48dae125a5de07fd3274c9e1dccc85a2",
+	"cloudflared-linux-amd64":       "758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2",
+	"cloudflared-linux-arm":         "e175a36a85d351d0eb2078bd1f7b7b1ce65330644ab85ce30849244f4eb60010",
+	"cloudflared-linux-arm64":       "4dcab96c353485a9b7f3919c2762f2875560553469460c821a696b6f16e2d947",
+	"cloudflared-windows-386.exe":   "017709a6d7e6bebb1e6691a0e856002a78ba1431531a31495ce85a04c69305b1",
+	"cloudflared-windows-amd64.exe": "6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264",
+}
 
 var tunnelURL = regexp.MustCompile(`https://[a-z0-9]+(-[a-z0-9]+)+\.trycloudflare\.com`)
 
@@ -72,43 +83,22 @@ func fetch(ctx context.Context, url string) ([]byte, error) {
 
 // download saves the official build in the user's own folder: no
 // administrator rights needed, and nothing runs unless its checksum matches.
-func download(ctx context.Context, folder, name string, get getter, agree func(string) bool) (string, error) {
-	data, err := get(ctx, releaseAPI)
-	if err != nil {
-		return "", fmt.Errorf("cannot download cloudflared: %w", err)
+func download(ctx context.Context, folder, name, want string, get getter, agree func(string) bool) (string, error) {
+	if want == "" {
+		return "", fmt.Errorf("there is no known %s; install cloudflared yourself", name)
 	}
-	var release struct {
-		Tag    string `json:"tag_name"`
-		Assets []struct {
-			Name, Digest string
-			URL          string `json:"browser_download_url"`
-			Size         int64
-		}
-	}
-	if err := json.Unmarshal(data, &release); err != nil {
-		return "", fmt.Errorf("cannot read the cloudflared release: %w", err)
-	}
-	var url, digest string
-	var size int64
-	for _, asset := range release.Assets {
-		if asset.Name == name {
-			url, digest, size = asset.URL, asset.Digest, asset.Size
-		}
-	}
-	want, ok := strings.CutPrefix(digest, "sha256:")
-	if !ok || !strings.HasPrefix(url, downloads) {
-		return "", fmt.Errorf("no verifiable %s in the official release; install cloudflared yourself", name)
-	}
-	fmt.Printf("\nThis needs Cloudflare's tunnel program, cloudflared %s (%d MB):\n  from     %s\n  SHA-256  %s\n  into     %s\n  terms    https://www.cloudflare.com/website-terms/\n",
-		clean(release.Tag), size>>20, clean(url), clean(want), folder)
+	url := downloads + cloudflaredVersion + "/" + name
+	fmt.Printf("\nThis needs Cloudflare's tunnel program, cloudflared %s (about 50 MB):\n  from     %s\n  SHA-256  %s\n  into     %s\n  terms    https://www.cloudflare.com/website-terms/\n",
+		cloudflaredVersion, url, want, folder)
 	if !agree("Download and use it?") {
 		return "", errors.New("cloudflared was not downloaded")
 	}
-	if data, err = get(ctx, url); err != nil {
+	data, err := get(ctx, url)
+	if err != nil {
 		return "", fmt.Errorf("cannot download cloudflared: %w", err)
 	}
 	if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != want {
-		return "", errors.New("the cloudflared download does not match its official checksum; nothing was run")
+		return "", errors.New("the cloudflared download does not match its known checksum; nothing was run")
 	}
 	if strings.HasSuffix(name, ".tgz") {
 		if data, err = untar(data); err != nil {
@@ -142,11 +132,10 @@ func download(ctx context.Context, folder, name string, get getter, agree func(s
 	return target, os.WriteFile(target+".sha256", []byte(hex.EncodeToString(sum[:])), 0o600)
 }
 
-// cached returns the saved program if it is recent and unchanged, or "".
+// cached returns the saved program if it is this version and unchanged, or "".
 func cached(folder string) (string, error) {
 	target := filepath.Join(folder, programName(runtime.GOOS))
-	info, err := os.Lstat(target)
-	if err != nil {
+	if _, err := os.Lstat(target); err != nil {
 		return "", nil
 	}
 	if err := checkPrivate(folder); err != nil {
@@ -155,17 +144,17 @@ func cached(folder string) (string, error) {
 	data, err := os.ReadFile(target)
 	want, err2 := os.ReadFile(target + ".sha256")
 	sum := sha256.Sum256(data)
-	if err != nil || err2 != nil || hex.EncodeToString(sum[:]) != string(want) || time.Since(info.ModTime()) > 30*24*time.Hour {
-		return "", nil // Changed, incomplete or old: fetch it again.
+	if err != nil || err2 != nil || hex.EncodeToString(sum[:]) != string(want) {
+		return "", nil // Changed or incomplete: fetch it again.
 	}
 	return target, nil
 }
 
 func programName(system string) string {
 	if system == "windows" {
-		return "cloudflared.exe"
+		return "cloudflared-" + cloudflaredVersion + ".exe"
 	}
-	return "cloudflared"
+	return "cloudflared-" + cloudflaredVersion
 }
 
 func untar(data []byte) ([]byte, error) {
@@ -197,7 +186,8 @@ func findCloudflared(ctx context.Context, agree func(string) bool) (string, erro
 	if program, err := cached(folder); err != nil || program != "" {
 		return program, err
 	}
-	return download(ctx, folder, assetName(runtime.GOOS, runtime.GOARCH), fetch, agree)
+	name := assetName(runtime.GOOS, runtime.GOARCH)
+	return download(ctx, folder, name, cloudflaredSums[name], fetch, agree)
 }
 
 // Tunnel is a running cloudflared.

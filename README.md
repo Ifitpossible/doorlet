@@ -38,7 +38,7 @@ sh -c "$(curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/download
 
 | | |
 |---|---|
-| 連線到 | `github.com` 與 `api.github.com`（含 GitHub 的下載主機），只在需要下載時。`cloudflared` 會連到 Cloudflare 的 `api.trycloudflare.com` 與通道伺服器（對外 7844 連接埠）。pocketlink 本身沒有遙測 |
+| 連線到 | `github.com`（含 GitHub 的下載主機），只在需要下載時。`cloudflared` 會連到 Cloudflare 的 `api.trycloudflare.com` 與通道伺服器（對外 7844 連接埠）。pocketlink 本身沒有遙測 |
 | 寫入 | 快取資料夾裡的 `pocketlink`、`cloudflared` 與其校驗碼；執行期間另有一個空白的暫存設定檔。**不會寫入你分享的資料夾** |
 | 執行 | 只有 `cloudflared tunnel`，用來開匿名通道，結束時一併關閉；萬一關不掉會顯示警告 |
 | 不會 | 開機自動啟動、要求管理員權限、自動更新 |
@@ -67,7 +67,7 @@ sh -c "$(curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/download
 **執行的程式**
 
 - 啟動指令檔內含固定版本與校驗碼，只會執行那個版本。要更新就換新版指令。
-- 快取資料夾若能被其他使用者修改，就拒絕執行（macOS 與 Linux）。下載的 `cloudflared` 每次執行前重新比對，超過 30 天重新下載。
+- 快取資料夾若能被其他使用者修改，就拒絕執行（macOS 與 Linux）。`cloudflared` 的版本與校驗碼寫死在程式裡（`tunnel.go`），每次執行前重新比對。
 - 只用 Go 標準函式庫，沒有第三方套件。
 
 ## 不能防範的事
@@ -76,7 +76,7 @@ sh -c "$(curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/download
 - **AI 讀到的內容會進入對話紀錄**，由該 AI 服務保存。
 - **檔案內容可能藏有誘導 AI 的文字。** 本工具不能阻止 AI 相信它。
 - **Cloudflare 看得到傳輸內容**，因為 HTTPS 在那裡解密。
-- **發布者的 GitHub 帳號被入侵。** 指令檔、校驗碼與執行檔都來自同一處；`cloudflared` 的校驗碼也來自 GitHub。
+- **發布者的 GitHub 帳號被入侵。** 指令檔、校驗碼與執行檔都來自同一處。
 - **你的電腦已有惡意程式**，或有人能以你的帳號操作。
 - 執行檔沒有 Windows 或 Apple 的開發者簽章，系統可能警告。
 - 在 macOS 上強制終止（`kill -9`）時，`cloudflared` 可能留下，請用 `pkill cloudflared` 或活動監視器結束它。Linux 與 Windows 會自動結束。

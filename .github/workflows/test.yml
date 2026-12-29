@@ -21,5 +21,10 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./...
       - run: go test ./...
+      - name: Checksums of cloudflared
+        if: runner.os == 'Linux'
+        run: go test -tags tunnel -run TestPinnedCloudflared -v .
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Real tunnel, from outside and back
         run: go test -tags tunnel -run TestRealTunnel -v .

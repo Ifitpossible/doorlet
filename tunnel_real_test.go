@@ -4,13 +4,50 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
+
+// Compares the checksums in tunnel.go with the ones GitHub publishes.
+func TestPinnedCloudflared(t *testing.T) {
+	request, _ := http.NewRequest("GET", "https://api.github.com/repos/cloudflare/cloudflared/releases/tags/"+cloudflaredVersion, nil)
+	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
+		request.Header.Set("Authorization", "Bearer "+token)
+	}
+	reply, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reply.Body.Close()
+	var release struct {
+		Body   string
+		Assets []struct{ Name, Digest string }
+	}
+	if err := json.NewDecoder(reply.Body).Decode(&release); err != nil || reply.StatusCode != 200 {
+		t.Fatal(reply.Status, err)
+	}
+	wanted := map[string]bool{}
+	for _, target := range []string{"linux/amd64", "linux/arm64", "linux/arm", "linux/386", "darwin/amd64", "darwin/arm64", "windows/amd64", "windows/386"} {
+		system, machine, _ := strings.Cut(target, "/")
+		wanted[assetName(system, machine)] = true
+	}
+	for _, asset := range release.Assets {
+		if wanted[asset.Name] && "sha256:"+cloudflaredSums[asset.Name] != asset.Digest {
+			digest := strings.TrimPrefix(asset.Digest, "sha256:")
+			t.Errorf("%q: %q, // in release notes: %v", asset.Name, digest, strings.Contains(release.Body, digest))
+		}
+		delete(wanted, asset.Name)
+	}
+	if len(wanted) > 0 {
+		t.Errorf("not in the release: %v", wanted)
+	}
+}
 
 // Goes through the real Cloudflare network. Run by hand or in CI:
 // go test -tags tunnel -run TestRealTunnel -v .

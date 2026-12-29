@@ -363,12 +363,11 @@ func TestOverHTTP(t *testing.T) {
 func TestDownload(t *testing.T) {
 	name := "cloudflared-linux-amd64"
 	refuse := false
-	try := func(name string, data []byte, digest, url string) (string, string, error) {
+	try := func(name string, data []byte, want string) (string, string, error) {
 		folder := filepath.Join(t.TempDir(), "cache")
-		release, _ := json.Marshal(object{"tag_name": "1", "assets": []object{{"name": name, "browser_download_url": url, "digest": digest}}})
-		path, err := download(ctx, folder, name, func(_ context.Context, asked string) ([]byte, error) {
-			if asked == releaseAPI {
-				return release, nil
+		path, err := download(ctx, folder, name, want, func(_ context.Context, url string) ([]byte, error) {
+			if url != downloads+cloudflaredVersion+"/"+name {
+				t.Errorf("asked for %s", url)
 			}
 			return data, nil
 		}, func(string) bool { return !refuse })
@@ -376,10 +375,10 @@ func TestDownload(t *testing.T) {
 	}
 	digest := func(data []byte) string {
 		sum := sha256.Sum256(data)
-		return "sha256:" + hex.EncodeToString(sum[:])
+		return hex.EncodeToString(sum[:])
 	}
 	program := []byte("program")
-	if _, path, err := try(name, program, digest(program), downloads+"1/x"); err != nil {
+	if _, path, err := try(name, program, digest(program)); err != nil {
 		t.Error(err)
 	} else if got, _ := os.ReadFile(path); string(got) != "program" {
 		t.Errorf("saved %q", got)
@@ -392,13 +391,13 @@ func TestDownload(t *testing.T) {
 	_, _ = files.Write([]byte("mac"))
 	_ = files.Close()
 	_ = zipped.Close()
-	if _, path, err := try("cloudflared-darwin-arm64.tgz", archive.Bytes(), digest(archive.Bytes()), downloads+"1/x"); err != nil {
+	if _, path, err := try("cloudflared-darwin-arm64.tgz", archive.Bytes(), digest(archive.Bytes())); err != nil {
 		t.Error(err)
 	} else if got, _ := os.ReadFile(path); string(got) != "mac" {
 		t.Errorf("unpacked %q", got)
 	}
 
-	if folder, path, err := try(name, program, digest(program), downloads+"1/x"); err != nil {
+	if folder, path, err := try(name, program, digest(program)); err != nil {
 		t.Error(err)
 	} else {
 		target := filepath.Join(folder, programName(runtime.GOOS))
@@ -417,16 +416,22 @@ func TestDownload(t *testing.T) {
 		}
 	}
 	refuse = true
-	if _, _, err := try(name, program, digest(program), downloads+"1/x"); err == nil {
+	if _, _, err := try(name, program, digest(program)); err == nil {
 		t.Error("downloaded without a yes")
 	}
 	refuse = false
 
-	for _, c := range [][2]string{{digest([]byte("other")), downloads}, {"", downloads}, {digest(program), "https://evil.example/"}} {
-		if folder, _, err := try(name, program, c[0], c[1]); err == nil {
-			t.Errorf("accepted %v", c)
+	for _, want := range []string{digest([]byte("other")), ""} {
+		if folder, _, err := try(name, program, want); err == nil {
+			t.Errorf("accepted %q", want)
 		} else if _, err := os.Stat(folder); err == nil {
 			t.Error("left a file behind")
+		}
+	}
+	for _, target := range []string{"linux/amd64", "linux/arm64", "linux/arm", "linux/386", "darwin/amd64", "darwin/arm64", "windows/amd64", "windows/arm64", "windows/386"} {
+		system, machine, _ := strings.Cut(target, "/")
+		if len(cloudflaredSums[assetName(system, machine)]) != 64 {
+			t.Errorf("no checksum for %s", target)
 		}
 	}
 }
