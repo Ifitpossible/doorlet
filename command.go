@@ -22,6 +22,7 @@ const (
 	commandWaits = 15 * time.Second // Then the AI gets what there is, and an id.
 	maxCommands  = 8
 	maxOutput    = 60 * 1024 // Unread output kept for one command; the end matters most.
+	maxPast      = 20        // Ended commands whose last answer can be asked for again.
 )
 
 // terminalCodes are colours, cursor movements and window titles.
@@ -36,7 +37,7 @@ type Commands struct {
 	mu    sync.Mutex
 	last  int
 	known map[string]*command // Until the AI has read how they ended.
-	past  map[string]string   // How the others ended.
+	past  map[string]string   // The last answers of the others, in case one got lost.
 	ended bool
 }
 
@@ -130,7 +131,7 @@ func (s *Commands) start(ctx context.Context, text string) (*command, error) {
 		stop()
 		c.result, c.gone = "not run", true
 		close(c.done)
-		s.forget(c)
+		s.finish(c)
 		go s.log("    #" + c.id + ": not run: " + clean(why))
 		return nil, errors.New("The command was not run: " + why)
 	}
@@ -194,11 +195,20 @@ func (s *Commands) enter(c *command) error {
 	return nil
 }
 
-func (s *Commands) forget(c *command) {
+// finish returns the last answer of a command that has ended.
+func (s *Commands) finish(c *command) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if answer, ok := s.past[c.id]; ok { // Somebody else asked at the same time.
+		return answer
+	}
+	answer := joinLines(c.unread(true), "["+c.result+"]")
 	delete(s.known, c.id)
-	s.past[c.id] = c.result
+	s.past[c.id] = answer
+	for id := 1; len(s.past) > maxPast; id++ {
+		delete(s.past, strconv.Itoa(id)) // The oldest first.
+	}
+	return answer
 }
 
 // list describes the known commands. The caller holds the lock.
@@ -216,6 +226,9 @@ func (s *Commands) list() string {
 		}
 	}
 	if len(lines) == 0 {
+		if s.last > 0 {
+			return fmt.Sprintf("[no commands are running; the last one had id %d]", s.last)
+		}
 		return "[no commands are running]"
 	}
 	return strings.Join(lines, "\n")
@@ -231,8 +244,7 @@ func (s *Commands) report(ctx context.Context, c *command, patience time.Duratio
 	}
 	select {
 	case <-c.done:
-		s.forget(c)
-		return joinLines(c.unread(true), "["+c.result+"]"), nil
+		return s.finish(c), nil
 	default:
 		return joinLines(c.unread(false), "[still running; use command_output or stop_command with id "+c.id+"]"), nil
 	}
@@ -245,17 +257,21 @@ func joinLines(output, status string) string {
 	return output + status
 }
 
-func (s *Commands) find(id string) (*command, error) {
+// find returns a command that is not finished, or the last answer of one that is.
+func (s *Commands) find(id string) (c *command, answer string, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	id = strings.TrimPrefix(strings.TrimSpace(id), "#")
 	if c := s.known[id]; c != nil {
-		return c, nil
+		return c, "", nil
 	}
-	if result, ok := s.past[id]; ok {
-		return nil, errors.New("That command has ended: " + result + ". You already got its output.")
+	if answer, ok := s.past[id]; ok {
+		return nil, "[it has ended; this is its last answer again]\n" + answer, nil
 	}
-	return nil, errors.New("No command ever had that id.")
+	if number, err := strconv.Atoi(id); err == nil && number >= 1 && number <= s.last {
+		return nil, "", errors.New("That command ended a while ago, and its output is gone.")
+	}
+	return nil, "", errors.New("No command ever had that id.")
 }
 
 func (s *Commands) runCommand(ctx context.Context, text string) (string, error) {
@@ -275,17 +291,17 @@ func (s *Commands) commandOutput(ctx context.Context, id string) (string, error)
 		defer s.mu.Unlock()
 		return s.list(), nil
 	}
-	c, err := s.find(id)
-	if err != nil {
-		return "", err
+	c, answer, err := s.find(id)
+	if c == nil {
+		return answer, err
 	}
 	return s.report(ctx, c, commandWaits)
 }
 
 func (s *Commands) stopCommand(ctx context.Context, id string) (string, error) {
-	c, err := s.find(id)
-	if err != nil {
-		return "", err
+	c, answer, err := s.find(id)
+	if c == nil {
+		return answer, err
 	}
 	c.stop()
 	return s.report(ctx, c, commandWaits)
@@ -323,7 +339,7 @@ func (s *Commands) service() Service {
 		{name: "run_command", argument: "command", run: s.runCommand,
 			hint: "One command or a whole script for " + shellHint + ".",
 			description: fmt.Sprintf("Run a command on the person's computer (%s, %s, in %s). It gets no keyboard input. "+
-				"After %.0f seconds you get the output so far and an id; output is given only once. "+
+				"After %.0f seconds you get the output so far and an id; then ask for the rest. "+
 				"What a command leaves in the background ends with it, so run a server in the foreground and read it by its id.",
 				systemName(), shellName(), s.folder, commandWaits.Seconds())},
 		{name: "command_output", argument: "id", hint: "The id from run_command; leave it out to list the commands.", optional: true, reads: true, run: s.commandOutput,

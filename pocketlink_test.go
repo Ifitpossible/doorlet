@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -297,7 +298,7 @@ func TestWatch(t *testing.T) {
 		lines, stop := make(chan string), make(chan string, 1)
 		ctx, cancel := context.WithCancel(ctx)
 		tunnel := &Tunnel{Closed: make(chan struct{})}
-		go func() { stop <- watch(ctx, gate, lines, &tunnel, nil, "read") }()
+		go func() { stop <- watch(ctx, gate, lines, &tunnel, nil, "read", func(string) {}) }()
 		if c.typed == "" {
 			close(lines)
 		} else {
@@ -344,6 +345,26 @@ func TestNoOldConnections(t *testing.T) {
 	}
 }
 
+// A screen that stands still holds nobody up.
+func TestSayNeverWaits(t *testing.T) {
+	reader, writer := io.Pipe() // Writing waits until somebody reads.
+	s := newScreen(writer)
+	start := time.Now()
+	for range 100 {
+		s.say("line\n")
+	}
+	if time.Since(start) > time.Second {
+		t.Error("it waited")
+	}
+	go func() {
+		s.flush()
+		writer.Close()
+	}()
+	if got, _ := io.ReadAll(reader); string(got) != strings.Repeat("line\n", 100) {
+		t.Errorf("%q", got)
+	}
+}
+
 // A tunnel that closes is replaced, and the pairing stays.
 func TestReopen(t *testing.T) {
 	defer func(pause time.Duration) { reopenPause = pause }(reopenPause)
@@ -369,7 +390,7 @@ func TestReopen(t *testing.T) {
 			return fake("late"), nil // Opened just as the person stopped.
 		}
 	}
-	go func() { stop <- watch(ctx, gate, lines, &tunnel, open, "read") }()
+	go func() { stop <- watch(ctx, gate, lines, &tunnel, open, "read", func(string) {}) }()
 
 	first.stop() // Before the code is used.
 	second := fake("two")

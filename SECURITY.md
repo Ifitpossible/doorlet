@@ -1,24 +1,25 @@
-# 安全政策
+# Security policy
 
-## 回報問題
+## Reporting a problem
 
-請用本 repo 的 **Security → Report a vulnerability** 私下回報，不要開公開 issue。請附上版本（`pocketlink --version`）、作業系統與重現步驟。本專案由個人維護，不保證回覆時間。
+Please report it privately through **Security → Report a vulnerability** in this repository, not in a public issue. Include the version (`pocketlink --version`), the operating system and the steps to reproduce it. One person maintains this project, so an answer may take time.
 
-只有最新版會修正安全問題。
+Only the latest version gets security fixes.
 
-## 威脅模型
+## Threat model
 
-| 對象 | 預期結果 |
+| Who | What must hold |
 |---|---|
-| 知道通道網址的陌生人 | 不能執行指令，也讀不到任何檔案。除了 pinggy.io 網址本身含有的對外 IP，得不到這台電腦的資訊。可能造成連線變慢 |
-| 看到配對碼照片的人 | 可以搶先用掉配對碼，但除非你輸入他的 6 位數，否則什麼都不能做；在那之前，電腦畫面不會顯示他送來的任何文字 |
-| 使用者瀏覽器中的惡意網頁 | 帶有 `Origin` 的請求一律拒絕 |
-| 已配對的 AI，預設模式 | 能做啟動 pocketlink 的人能做的任何事。每個指令執行前都完整顯示在畫面上，不能用控制碼隱藏；連線結束時一併結束，關不掉時會顯示警告 |
-| 已配對但受誘導的 AI，`--read-only` | 只能讀取分享資料夾內未被過濾的檔案；不能寫入、執行或離開資料夾 |
-| 同一台電腦的其他使用者 | 不能讀取 token 或替換程式（macOS 與 Linux；Windows 依賴使用者設定檔資料夾的權限） |
-| 假冒的 pinggy.io | 主機金鑰不符就不連線 |
-| 惡意伺服器對 AI 端 | 不跟隨重新導向、限制回應大小、過濾終端機控制碼 |
+| A stranger who knows the tunnel's address | Cannot run commands or read any file. Learns nothing about the computer except the public IP address, which is part of a pinggy.io address. May slow the connection down |
+| Somebody who saw a photo of the code | Can use the code first, but can do nothing unless you type their 6-digit number. Until then the computer shows no text that they send |
+| A malicious web page in the user's browser | Every request with an `Origin` is refused |
+| Somebody who gets an old address after the tunnel was replaced | May receive the token if the AI still sends requests there, but cannot use it without the new address |
+| A paired AI, by default | Can do whatever the person who started pocketlink can do. Every command is shown in full before it runs, and control characters cannot hide it. Commands end with the session, or a warning appears if that fails |
+| A paired but misled AI, with `--read-only` | Can only read the files of the shared folder that are not filtered out. Cannot write, run anything or leave the folder |
+| Other users of the same computer | Cannot read the token or swap the program (macOS and Linux; on Windows this depends on the rights of the user's profile folder) |
+| A false pinggy.io | Without the right host key there is no connection |
+| A malicious server, towards the AI's side | Redirects are not followed, replies are limited in size, and control characters are filtered |
 
-**不在範圍內：** 通道服務（pinggy.io、Cloudflare）或 GitHub 本身作惡或被入侵；使用者帳號或電腦已被入侵；AI 服務如何保存內容；已配對的 AI 在預設模式下做出有害的事；刻意脫離的程式在斷線後繼續執行；在 macOS 與 Linux 上強制終止 pocketlink（`kill -9`），或用 `sudo` 啟動的程式，在斷線後留下。
+**Out of scope:** a tunnel service (pinggy.io, Cloudflare) or GitHub that is malicious or broken into; a user account or computer that is already compromised; how an AI service keeps what it reads; harm done by a paired AI in the default mode; programs that detach on purpose and go on after the connection ends; and, on macOS and Linux, commands that stay after pocketlink was killed by force (`kill -9`) or that were started with `sudo`.
 
-能違反上表任何一列的方法，都算安全問題。
+Any way to break a row of this table is a security problem.

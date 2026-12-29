@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -93,8 +94,16 @@ func TestSlowCommand(t *testing.T) {
 	if got, err = s.commandOutput(ctx, "#"+c.id); got != "second\n[exit code 0]" || err != nil {
 		t.Errorf("late: %q, %v", got, err)
 	}
-	if _, err := s.commandOutput(ctx, c.id); err == nil {
-		t.Error("reported the end twice")
+	// The last answer may have got lost, so it can be asked for again, for a while.
+	if again, err := s.commandOutput(ctx, c.id); !strings.HasSuffix(again, "again]\nsecond\n[exit code 0]") || err != nil {
+		t.Errorf("again: %q, %v", again, err)
+	}
+	for range maxPast {
+		s.last++
+		s.finish(&command{id: strconv.Itoa(s.last), result: "exit code 0"})
+	}
+	if again, err := s.stopCommand(ctx, c.id); err == nil || again != "" || len(s.past) != maxPast {
+		t.Errorf("kept too long: %q, %v, %d", again, err, len(s.past))
 	}
 }
 
@@ -252,7 +261,7 @@ func TestNobodyWaits(t *testing.T) {
 	if _, err := s.start(gone, "echo no"); err == nil {
 		t.Error("ran a command that nobody waits for")
 	}
-	if got, err := s.commandOutput(ctx, ""); got != "[no commands are running]" || err != nil {
+	if got, err := s.commandOutput(ctx, ""); !strings.HasPrefix(got, "[no commands are running") || err != nil {
 		t.Error(got, err)
 	}
 	if _, err := s.start(ctx, "sleep 60"); err != nil {
@@ -370,7 +379,25 @@ func TestPlainSide(t *testing.T) {
 	if err := call("command_output", "99", nil); err == nil || !strings.Contains(err.Error(), "No command") {
 		t.Error(err)
 	}
-	if err := call("command_output", "1", nil); err == nil || !strings.Contains(err.Error(), "has ended: exit code 0") {
+	// An answer that got lost on its way.
+	if again, err := s.commandOutput(ctx, "1"); err != nil || !strings.HasPrefix(again, "[it has ended") || !strings.HasSuffix(again, "\n[exit code 0]") {
+		t.Errorf("%q %v", again, err)
+	}
+	// The address changed: the same token goes to the new one.
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, r.Header.Get("Authorization")[:7], http.StatusBadRequest)
+	}))
+	defer other.Close()
+	if err := moved("http://example.com"); err == nil {
+		t.Error("the token would go over plain http")
+	}
+	if err := moved(other.URL); err != nil {
+		t.Error(err)
+	}
+	if err := call("command_output", "1", nil); err == nil || err.Error() != "Bearer" {
+		t.Error(err)
+	}
+	if err := moved(server.URL); err != nil {
 		t.Error(err)
 	}
 	folderOnly, _ := testFolder(t)

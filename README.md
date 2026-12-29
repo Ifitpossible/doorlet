@@ -1,16 +1,16 @@
 # pocketlink
 
-在一台**沒有登入 AI 帳號**的電腦上，用一行指令，讓你的 AI 暫時連進來幫忙除錯。關掉就斷線，不留帳號。
+[繁體中文](README.zh-TW.md)
 
-*Let your AI debug a computer for a while, without signing in there. One command, no account, no administrator rights. Windows, macOS and Linux.*
+Let your AI debug a computer for a while, **without signing in to anything there**. One command, no account, no administrator rights. Close it and the connection is gone. Windows, macOS and Linux.
 
-> **雛形。** 只經過 AI 審查，沒有經過專業的獨立安全稽核。**配對後，AI 能做你在那個終端機能做的任何事。** 公司或學校的電腦請先取得許可；如果被資安系統擋下，請不要繞過。
+> **Early version.** It was reviewed by AI only, not by a professional security audit. **Once paired, the AI can do anything that you can do in that terminal.** On a computer of your company or school, ask for permission first. If a security system blocks pocketlink, do not work around it.
 
-## 使用
+## Use
 
-在要除錯的電腦上打開終端機，切換到想處理的資料夾：
+On the computer that needs help, open a terminal and go to the folder you want to work in.
 
-**Windows（PowerShell）**
+**Windows (PowerShell)**
 
 ```powershell
 irm https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.ps1 | iex
@@ -22,36 +22,36 @@ irm https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.ps1 
 curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.sh | sh
 ```
 
-接著：
+Then:
 
-1. 畫面出現一句給 AI 的話、`URL` 與 `CODE`。拍照或輸入給你的 AI，再說你想解決什麼問題。**照片等於配對碼，不要給其他人看到。**
-2. AI 會在**你和它的對話裡**告訴你一組 **6 位數**，在電腦上輸入它，AI 才能動作。只輸入從對話裡看到的數字。
-   - 電腦要你輸入數字，但 AI 說配對被拒絕，代表**有別人先用了配對碼**。按 `Ctrl+C` 重來。
-3. AI 執行的每一個指令都會完整顯示在畫面上。按 `Ctrl+C` 隨時斷線，正在執行的指令也會一併結束。
+1. The screen shows a sentence for your AI, a `URL` and a `CODE`. Type them into your chat, or send a photo, and say what you need help with. **A photo of the code is as good as the code: do not let others see it.**
+2. The AI tells you a **6-digit number in your own chat with it**. Type it on the computer. Before that, the AI can do nothing. Only type a number that you see in your own chat.
+   - If the computer asks for a number but your AI says that pairing was refused, **somebody else used the code first**. Press `Ctrl+C` and start again.
+3. Every command the AI runs is shown in full on the screen. Press `Ctrl+C` at any time to disconnect; commands that are still running end too.
 
-### 哪些 AI 可以用
+### Which AIs work
 
-AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 `URL` 就有給 AI 看的說明。
+The AI must be able to run commands of its own and reach the internet. It needs nothing but `curl`: the `URL` itself opens with instructions for the AI.
 
-| | 實測（2026-12-29） |
+| | Tested on 2026-12-29 |
 |---|---|
-| ChatGPT 一般聊天（GPT-6.2 Sol） | 可以，不用設定 |
-| Gemini 任務模式 | 可以配對並執行指令；Gemini 會要你逐步允許，也可能自己拒絕某些步驟 |
-| Gemini 一般聊天 | 不行 |
-| Claude Code 雲端 | 可以，要先在環境的 Allowed domains 加上 `*.free.pinggy.net` |
+| ChatGPT, ordinary chat (GPT-6.2 Sol) | Works |
+| Claude, in the cloud | Works. If its environment limits the network, add `*.free.pinggy.net` to the allowed domains |
+| Gemini, task mode | Pairs and runs commands. Gemini asks you to allow each step, and may refuse some by itself |
+| Gemini, ordinary chat | Does not work |
 
-其他 AI 還沒測過。不確定時，直接請它試；連不到的 AI 應該會告訴你。如果它說連上了，你的電腦卻沒有要你輸入數字，那就是它編的。
+Others are untested. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.
 
-### 選項
+### Options
 
 | | |
 |---|---|
-| `--read-only` | AI 只能讀取這個資料夾，不能執行指令 |
-| `--minutes 30` | 配對後多久結束，預設 60 |
-| `--via cloudflare` | 改用 Cloudflare 的通道。沒有 `cloudflared` 時，你同意後才下載（約 50 MB） |
-| `資料夾` | 放在最後，不寫就是目前的資料夾 |
+| `--read-only` | The AI can only read this folder, and cannot run commands |
+| `--minutes 30` | How long the connection may last after pairing; 60 if not given |
+| `--via cloudflare` | Use Cloudflare's tunnel instead. If `cloudflared` is missing, it is downloaded (about 50 MB) after you agree |
+| `FOLDER` | Comes last; the current folder if not given |
 
-要加選項時：
+With options:
 
 ```sh
 curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.sh | sh -s -- --read-only ~/Documents/demo
@@ -61,89 +61,91 @@ curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/r
 & ([scriptblock]::Create((irm https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.ps1))) --read-only C:\demo
 ```
 
-**不想直接執行網路上的指令檔？** 這很合理。從 [Releases](https://github.com/Ifitpossible/pocketlink/releases) 下載對應的執行檔與 `SHA256SUMS`，比對後直接執行，或用下方方法驗證來源、自行編譯。
+**You would rather not run a script from the internet?** Fair enough. Download the program for your system and `SHA256SUMS` from [Releases](https://github.com/Ifitpossible/pocketlink/releases), compare the checksum, and run it. You can also verify where it was built, or build it yourself: see below.
 
-## 它會在你的電腦上做什麼
+## What it does on your computer
 
 | | |
 |---|---|
-| 連線到 | `github.com`（只在下載時）與通道服務：預設是 `free.pinggy.io` 的 443 連接埠；選 `--via cloudflare` 時是 `api.trycloudflare.com` 與 Cloudflare 的 7844 連接埠。pocketlink 本身沒有遙測 |
-| 寫入 | 快取資料夾裡的 `pocketlink`（與 `cloudflared`）。除此之外，只有 AI 的指令會改動檔案 |
-| 執行 | AI 要求的指令。Windows 用內建的 PowerShell 5.1，macOS 與 Linux 用 `bash`（沒有就用 `sh`） |
-| 不會 | 開機自動啟動、自行要求管理員權限、自動更新、自動換一家通道服務 |
+| Connects to | `github.com` (only to download) and the tunnel service: `free.pinggy.io` on port 443, or with `--via cloudflare` `api.trycloudflare.com` and Cloudflare on port 7844. pocketlink itself has no telemetry |
+| Writes | `pocketlink` (and `cloudflared`) in its cache folder. Beyond that, only the AI's commands change files |
+| Runs | The commands that the AI asks for: in the built-in PowerShell 5.1 on Windows, in `bash` (or else `sh`) on macOS and Linux |
+| Never | Starts with the computer, asks for administrator rights, updates itself, or switches to another tunnel service by itself |
 
-快取資料夾是 `~/.cache/pocketlink`（有設定 `XDG_CACHE_HOME` 則依其位置），Windows 是 `%LOCALAPPDATA%\pocketlink`。刪掉它就完全移除。
+The cache folder is `~/.cache/pocketlink` (or under `XDG_CACHE_HOME`), and `%LOCALAPPDATA%\pocketlink` on Windows. Delete it and pocketlink is gone.
 
-環境變數：`POCKETLINK_CACHE` 改變快取位置，`POCKETLINK_BASE` 改變啟動指令檔的下載來源（仍須符合校驗碼），`POCKETLINK_SESSION` 改變 AI 端 token 檔的位置。
+Environment variables: `POCKETLINK_CACHE` moves the cache, `POCKETLINK_BASE` changes where the launcher downloads from (the checksum must still match), and `POCKETLINK_SESSION` moves the token file on the AI's side.
 
-## 安全設計
+## How it protects you
 
-**誰能連線**
+**Who can connect**
 
-- 程式只監聽 `127.0.0.1`，但通道會讓它**可從網際網路連到**，所以真正的防線是下面兩關。
-- 第一關：隨機配對碼，約 137 位元，限用一次、5 分鐘失效。
-- 第二關：AI 產生的 6 位數，由你輸入。電腦畫面不會顯示這個數字，在你輸入之前也不會顯示對方送來的任何文字，所以偷拍到配對碼的人無法藉由畫面騙你同意。輸錯 3 次就結束。
-- 時間到或沒人能操作時，會自動斷線並結束。通道中斷時會自動重開，畫面顯示新網址；已配對的 AI 拿到新網址就能繼續，不用重新配對。3 分鐘內開不起來就結束。電腦睡眠的時間也計入。
+- The program listens on `127.0.0.1` only, but the tunnel makes it **reachable from the internet**. The real protection is these two gates.
+- Gate one: a random code of about 137 bits. It works once and expires after 5 minutes.
+- Gate two: a 6-digit number that the AI makes and you type. The computer never shows that number, nor any text from the other side before you typed it, so somebody who photographed your code cannot use the screen to trick you. Three wrong numbers end the session.
+- It disconnects when the time is up or when nobody can type on the computer. Time during which the computer sleeps counts too.
+- If the tunnel breaks, a new one opens and the screen shows the new address. An AI that is already paired goes on there without pairing again. If that fails for 3 minutes, the session ends.
 
-**配對後能做什麼**
+**What a paired AI can do**
 
-- 預設模式：**你能做的，它都能做**，包括讀取你帳號裡的任何檔案、修改、刪除與連線到內部網路。沒有黑名單，因為那擋不住，只會讓人誤以為安全。
-- 用系統管理員（root）開啟，AI 就有管理員權限；畫面會標示出來。沒有必要就不要這樣做。
-- 指令沒有鍵盤輸入，所以不能代替你回答密碼提示。
-- 斷線時會結束所有還在執行的指令。刻意脫離的程式（例如安裝成系統服務）除外；用 `sudo` 啟動的可能關不掉，這時會顯示警告。
-- 在 Windows 視窗裡選取文字時，畫面會暫停，新的指令要等你按 `Esc` 才會執行。時間限制不受影響。
-- `--read-only`：只能列出、讀取和搜尋一個資料夾裡的文字檔。拒絕符號連結、家目錄、系統資料夾，以及檔名像密碼或金鑰的檔案（清單在 `folder.go`；**盡力而為，不是保證**）。
+- By default, **whatever you can do**: read, change and delete any file of your account, and reach your internal network. There is no list of forbidden commands, because such a list stops nobody and only looks safe.
+- Started as administrator (root), it gives the AI those rights too, and the screen says so. Avoid that unless you need it.
+- Commands get no keyboard input, so they cannot answer a password prompt for you.
+- Disconnecting ends all running commands. Programs that detach on purpose, such as an installed service, are an exception. Those started with `sudo` may be impossible to end; you then see a warning.
+- While you select text in a Windows console, the screen pauses and new commands wait until you press `Esc`. The time limit still holds.
+- `--read-only` can only list, read and search the text files of one folder. It refuses symbolic links, home and system folders, and files whose names look like passwords or keys (the list is in `folder.go`; **best effort, not a guarantee**).
 
-**執行的程式**
+**Which programs run**
 
-- 啟動指令檔內含版本與校驗碼，只會執行那個版本。`cloudflared` 的版本、校驗碼與 pinggy.io 的主機金鑰都寫死在程式裡。
-- 已安裝的 `cloudflared` 會直接使用，不另外檢查。
-- 除了 Go 標準函式庫，只用 Go 團隊維護的 `golang.org/x/crypto` 與 `golang.org/x/sys`。
+- The launcher carries a version and its checksums, and runs only that version. The version and checksums of `cloudflared` and the host key of pinggy.io are fixed in the program.
+- A `cloudflared` that you installed yourself is used as it is, without a check.
+- Besides the Go standard library, it uses only `golang.org/x/crypto` and `golang.org/x/sys`, both maintained by the Go team.
 
-## 不能防範的事
+## What it cannot protect you from
 
-- **通道服務看得到內容，也有能力冒用連線。** HTTPS 在 pinggy.io 或 Cloudflare 那裡解密，所以他們技術上拿得到 token，在預設模式下等於能執行指令。不能信任他們的電腦，請不要使用。
-- **AI 讀到的東西可能誘導它。** 記錄檔、網頁或程式碼裡藏的文字，可能讓 AI 執行你沒要求的指令。請看著畫面，不對勁就按 `Ctrl+C`。
-- **AI 讀到的內容會進入對話紀錄**，由該 AI 服務保存。
-- **發布者的 GitHub 帳號被入侵。** 指令檔、校驗碼與執行檔都來自同一處。
-- **你的電腦已有惡意程式**，或有人能以你的帳號操作。
-- 執行檔沒有 Windows 或 Apple 的開發者簽章，系統可能警告。
-- 在 macOS 與 Linux 上強制終止 pocketlink（`kill -9`）時，執行中的指令可能留下。Windows 會自動結束。
-- 知道網址的人可以大量送出請求，讓連線變慢。
-- pinggy.io 給的網址裡含有你的**對外 IP**，拿到網址的人看得到。
-- 匿名通道沒有可用性保證；pinggy.io 免費版每 60 分鐘會換一次網址。使用時受 [Pinggy](https://pinggy.io/terms_of_service/) 或 [Cloudflare](https://www.cloudflare.com/website-terms/) 的條款約束。
+- **The tunnel service can see the traffic, and could misuse the connection.** HTTPS ends at pinggy.io or Cloudflare, so they could technically take the token, and by default that means running commands. If a computer must not depend on them, do not use pocketlink there.
+- **What the AI reads may mislead it.** Text hidden in a log, a web page or source code may make it run commands that you did not ask for. Watch the screen, and press `Ctrl+C` if something looks wrong.
+- **What the AI reads becomes part of the chat**, and is kept by that AI service.
+- **A break-in at the publisher's GitHub account.** The launcher, the checksums and the programs all come from there.
+- **Malware that is already on the computer**, or somebody who can act as your user.
+- The programs are not signed for Windows or macOS, so the system may warn you.
+- If pocketlink is killed by force on macOS or Linux (`kill -9`), running commands may stay. Windows ends them.
+- Whoever knows the address can send many requests and slow the connection down.
+- The address from pinggy.io contains your **public IP address**, visible to everyone who gets it.
+- Anonymous tunnels come without any promise. The free ones of pinggy.io last 60 minutes at most; then you get a new address. If the service gave the old address to somebody else while the AI still sends requests there, that person would get the token, but would also need the new address to use it. The terms of [Pinggy](https://pinggy.io/terms_of_service/) or [Cloudflare](https://www.cloudflare.com/website-terms/) apply.
 
-## AI 端
+## On the AI's side
 
-只有 `curl` 就能用，步驟寫在 `URL` 的首頁（原文在 `server.go` 的 `guide`）。也可以用同一個執行檔，token 會存在私人檔案，不會顯示：
+`curl` is enough, and the `URL` explains how (the text is `guide` in `server.go`). The same program also works, and keeps the token in a private file without showing it:
 
 ```sh
-echo 'XXXX-XXXX-…' | pocketlink pair https://xxxx.free.pinggy.net   # 印出 6 位數，請使用者輸入
+echo 'XXXX-XXXX-…' | pocketlink pair https://xxxx.free.pinggy.net   # prints the 6 digits for the person to type
 pocketlink call run_command 'uname -a'
 pocketlink call run_command - < script.sh
-pocketlink call command_output 3   # 超過 15 秒的指令會給一個編號；不寫編號就列出全部
+pocketlink call command_output 3   # a command that takes over 15 seconds gets an id; without one, lists all
 pocketlink call stop_command 3
-pocketlink forget                  # 刪除 token
+pocketlink moved https://yyyy.free.pinggy.net   # when the screen shows a new address
+pocketlink forget                  # deletes the token
 ```
 
-`--read-only` 時的工具是 `list_files`、`read_file` 與 `search_text`。
+With `--read-only`, the tools are `list_files`, `read_file` and `search_text`.
 
-`/mcp` 是 MCP Streamable HTTP 端點（只回 JSON，不用 SSE），使用同一個 Bearer token。
+`/mcp` is an MCP endpoint (Streamable HTTP, JSON replies only, no SSE) that takes the same Bearer token.
 
-## 驗證與編譯
+## Verify and build
 
-正式版由公開的 GitHub Actions 從 `main` 編譯，並附來源證明：
+Releases are built from `main` by public GitHub Actions, with a proof of origin:
 
 ```sh
 gh attestation verify pocketlink-linux-amd64 --repo Ifitpossible/pocketlink
 ```
 
-用 `go.mod` 指定的 Go 版本自行編譯，應得到相同的校驗碼：
+Built with the Go version in `go.mod`, the same source gives the same checksums:
 
 ```sh
 VERSION=v0.3.0 ./build.sh
 ```
 
-測試：`go test ./...`。經過真實網路的測試：`go test -tags tunnel -run TestRealTunnel -v .`
+Tests: `go test ./...`. Through the real network: `go test -tags tunnel -run TestReal -v .`
 
-安全問題請見 [SECURITY.md](SECURITY.md)。授權條款：[MIT](LICENSE)。
+Security problems: see [SECURITY.md](SECURITY.md). License: [MIT](LICENSE).

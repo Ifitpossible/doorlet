@@ -189,7 +189,7 @@ func TestRealReopen(t *testing.T) {
 	}
 	lines, stop := make(chan string), make(chan string, 1)
 	watching, stopWatching := context.WithCancel(ctx)
-	go func() { stop <- watch(watching, gate, lines, &tunnel, open, "read") }()
+	go func() { stop <- watch(watching, gate, lines, &tunnel, open, "read", func(text string) { t.Log(text) }) }()
 	defer func() {
 		stopWatching()
 		<-stop

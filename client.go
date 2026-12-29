@@ -65,19 +65,27 @@ func post(target, token string, body []byte) ([]byte, error) {
 	return nil, fmt.Errorf("refused: HTTP %d", reply.StatusCode)
 }
 
-func pair(address string, input io.Reader) error {
+// baseOf checks an address before the code or the token goes there.
+func baseOf(address string) (string, error) {
 	target, err := url.Parse(address)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if target.Scheme != "https" && target.Hostname() != "127.0.0.1" {
-		return errors.New("the URL must use https")
+		return "", errors.New("the URL must use https")
+	}
+	return target.Scheme + "://" + target.Host, nil
+}
+
+func pair(address string, input io.Reader) error {
+	base, err := baseOf(address)
+	if err != nil {
+		return err
 	}
 	code, err := bufio.NewReader(input).ReadString('\n')
 	if err != nil && err != io.EOF {
 		return err
 	}
-	base := target.Scheme + "://" + target.Host
 	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	if err != nil {
 		return err
@@ -98,6 +106,15 @@ func pair(address string, input io.Reader) error {
 	if reply.Token == "" {
 		return errors.New("the computer sent no token")
 	}
+	if err := save(session{base, reply.Token}); err != nil {
+		return err
+	}
+	fmt.Printf("The code was accepted. Now the person must type this number on their computer: %s\n", number)
+	fmt.Println("After that: pocketlink call run_command 'TEXT', or call list_files if they share only a folder.")
+	return nil
+}
+
+func save(saved session) error {
 	file, err := sessionFile()
 	if err != nil {
 		return err
@@ -105,7 +122,7 @@ func pair(address string, input io.Reader) error {
 	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return err
 	}
-	data, err := json.Marshal(session{base, reply.Token})
+	data, err := json.Marshal(saved)
 	if err != nil {
 		return err
 	}
@@ -118,30 +135,42 @@ func pair(address string, input io.Reader) error {
 		return err
 	}
 	_, err = out.Write(data)
-	if err := errors.Join(err, out.Close()); err != nil {
+	return errors.Join(err, out.Close())
+}
+
+func load() (saved session, err error) {
+	file, err := sessionFile()
+	if err != nil {
+		return saved, err
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return saved, errors.New("not paired yet")
+	}
+	return saved, json.Unmarshal(data, &saved)
+}
+
+// moved goes on with the same token at a new address.
+func moved(address string) error {
+	saved, err := load()
+	if err != nil {
 		return err
 	}
-	fmt.Printf("The code was accepted. Now the person must type this number on their computer: %s\n", number)
-	fmt.Println("After that: pocketlink call run_command 'TEXT', or call list_files if they share only a folder.")
-	return nil
+	if saved.URL, err = baseOf(address); err != nil {
+		return err
+	}
+	return save(saved)
 }
 
 // call uses one tool. The argument "-" reads it from standard input.
 func call(name, argument string, input io.Reader) error {
-	file, err := sessionFile()
+	saved, err := load()
 	if err != nil {
-		return err
-	}
-	data, err := os.ReadFile(file)
-	if err != nil {
-		return errors.New("not paired yet")
-	}
-	var saved session
-	if err := json.Unmarshal(data, &saved); err != nil {
 		return err
 	}
 	if argument == "-" {
-		if data, err = io.ReadAll(input); err != nil {
+		data, err := io.ReadAll(input)
+		if err != nil {
 			return err
 		}
 		argument = string(data)

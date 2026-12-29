@@ -53,7 +53,7 @@ main() {
     export POCKETLINK_CACHE="$cache"
     umask "$mask" # For the files that commands make.
     case ${1-} in
-        pair | call | forget) ;; # These read what is piped to them.
+        pair | call | moved | forget) ;; # These read what is piped to them.
         # After "curl ... | sh" the input is this script, so ask the terminal.
         *) if [ ! -t 0 ] && (: </dev/tty) 2>/dev/null; then exec "$program" "$@" </dev/tty; fi ;;
     esac

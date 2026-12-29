@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -124,20 +125,21 @@ func share(name string, chosen options) error {
 	server := newServer(newHandler(service, gate, log))
 	go func() { _ = server.Serve(listener) }()
 
-	invite(tunnel.URL, gate.Code)
-	fmt.Printf("Your AI will be able to %s.\n", allowed)
-	fmt.Printf("  Folder     %s\n  Time       %d minutes; press Ctrl+C to end it at once\n", clean(place), chosen.minutes)
+	screen := newScreen(os.Stdout)
+	text := invite(tunnel.URL, gate.Code) + "Your AI will be able to " + allowed + ".\n"
+	text += fmt.Sprintf("  Folder     %s\n  Time       %d minutes; press Ctrl+C to end it at once\n", clean(place), chosen.minutes)
 	if seenBy != "" {
-		fmt.Printf("  Carried by %s, which can technically see and change the traffic\n", seenBy)
+		text += "  Carried by " + seenBy + ", which can technically see and change the traffic\n"
 	}
-	fmt.Println("The code works once, for 5 minutes. A photo of it is as good as the code.")
-	why := watch(ctx, gate, lines, &tunnel, open, allowed)
+	screen.say(text + "The code works once, for 5 minutes. A photo of it is as good as the code.\n")
+	why := watch(ctx, gate, lines, &tunnel, open, allowed, screen.say)
 
 	// Disconnect first, talk later.
 	_ = server.Close()
 	quiet := stopCommands()
 	stopped := chosen.via == viaNothing || tunnel.Stop()
-	fmt.Println("\n" + time.Now().Format("15:04:05") + " Disconnected: " + why)
+	screen.say("\n" + time.Now().Format("15:04:05") + " Disconnected: " + why + "\n")
+	screen.flush()
 	if !quiet {
 		return errors.New("a command may still be running; please end it yourself")
 	}
@@ -152,19 +154,70 @@ const reopenLimit = 3 * time.Minute
 
 var reopenPause = 3 * time.Second // A variable for the tests.
 
-// invite shows what the AI needs.
-func invite(url, code string) {
-	fmt.Print("\nGive this to your AI, typed or as a photo, and to nobody else:\n\n" +
-		"  Help me with this computer. Read this address with curl and follow it.\n")
-	if pinggyURL.MatchString(url) {
-		fmt.Println("  If you get a warning page, add the header X-Pinggy-No-Screen: true")
+// screen prints in the background. A Windows console stands still while
+// somebody selects text in it, and that must not hold up the time limit.
+type screen struct {
+	output  io.Writer
+	mu      sync.Mutex
+	idle    *sync.Cond
+	waiting []string
+	busy    bool
+}
+
+func newScreen(output io.Writer) *screen {
+	s := &screen{output: output}
+	s.idle = sync.NewCond(&s.mu)
+	return s
+}
+
+// say never waits.
+func (s *screen) say(text string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.waiting = append(s.waiting, text)
+	if !s.busy {
+		s.busy = true
+		go s.print()
 	}
-	fmt.Printf("  URL   %s\n  CODE  %s\n\n", url, code)
+}
+
+func (s *screen) print() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for len(s.waiting) > 0 {
+		text := s.waiting[0]
+		s.waiting = s.waiting[1:]
+		s.mu.Unlock()
+		_, _ = io.WriteString(s.output, text)
+		s.mu.Lock()
+	}
+	s.busy = false
+	s.idle.Broadcast()
+}
+
+// flush waits until everything is on the screen.
+func (s *screen) flush() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for s.busy {
+		s.idle.Wait()
+	}
+}
+
+// invite is what the AI needs.
+func invite(url, code string) string {
+	warning := ""
+	if pinggyURL.MatchString(url) {
+		warning = "  If you get a warning page, add the header X-Pinggy-No-Screen: true\n"
+	}
+	return "\nGive this to your AI, typed or as a photo, and to nobody else:\n\n" +
+		"  Help me with this computer. Read this address with curl and follow it.\n" + warning +
+		"  URL   " + url + "\n  CODE  " + code + "\n\n"
 }
 
 // reopen tries for a while to replace a tunnel that closed.
-func reopen(ctx context.Context, open func(context.Context) (*Tunnel, error)) *Tunnel {
-	ctx, cancel := context.WithTimeout(ctx, reopenLimit)
+func reopen(ctx context.Context, open func(context.Context) (*Tunnel, error), until time.Time) *Tunnel {
+	ctx, cancel := context.WithDeadline(ctx, until)
 	defer cancel()
 	for {
 		select {
@@ -180,15 +233,17 @@ func reopen(ctx context.Context, open func(context.Context) (*Tunnel, error)) *T
 
 // watch runs the conversation on this computer until sharing must end.
 // When the tunnel closes, it puts a new one in its place.
-func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel, open func(context.Context) (*Tunnel, error), allowed string) (why string) {
+func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel, open func(context.Context) (*Tunnel, error), allowed string, say func(string)) (why string) {
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	last := waitingForCode
-	ask := func() { fmt.Print("Type the number from your AI to let it " + allowed + ": ") }
+	ask := func() { say("Type the number from your AI to let it " + allowed + ": ") }
 
 	closed := (*tunnel).Closed
 	trying, giveUp := context.WithCancel(ctx)
 	var reopened chan *Tunnel // Not nil while a new tunnel is being opened.
+	var until time.Time       // When to give up opening new ones.
+	opened := time.Now()
 	defer func() {
 		giveUp()
 		if reopened != nil {
@@ -201,8 +256,8 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel
 		select {
 		case <-gate.Asked:
 			last = waitingForNumber
-			fmt.Println("\nSomebody used the code. Your AI now gives you a 6-digit number in your own chat with it.")
-			fmt.Println("If your AI has no number for you, press Ctrl+C: a stranger has the code.")
+			say("\nSomebody used the code. Your AI now gives you a 6-digit number in your own chat with it.\n" +
+				"If your AI has no number for you, press Ctrl+C: a stranger has the code.\n")
 			ask()
 		case line, open := <-lines:
 			if !open {
@@ -218,9 +273,9 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel
 			switch gate.Approve(line) {
 			case paired:
 				last = paired
-				fmt.Println("Paired. Everything it does is listed below. Press Ctrl+C to end it.")
+				say("Paired. Everything it does is listed below. Press Ctrl+C to end it.\n")
 			case waitingForNumber:
-				fmt.Print("That is not the number. Try again: ")
+				say("That is not the number. Try again: ")
 			case ended:
 				return "the number was wrong or too late."
 			}
@@ -236,20 +291,22 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel
 				return "the tunnel closed."
 			}
 			closed, reopened = nil, make(chan *Tunnel, 1)
-			fmt.Println("\n" + time.Now().Format("15:04:05") + " The tunnel closed. Opening a new one ...")
-			go func(result chan<- *Tunnel) { result <- reopen(trying, open) }(reopened)
+			if until.IsZero() || time.Since(opened) > time.Minute { // Not one that keeps closing at once.
+				until = time.Now().Add(reopenLimit)
+			}
+			say("\n" + time.Now().Format("15:04:05") + " The tunnel closed. Opening a new one ...\n")
+			go func(result chan<- *Tunnel) { result <- reopen(trying, open, until) }(reopened)
 		case fresh := <-reopened:
 			reopened = nil
 			if fresh == nil {
 				return "the tunnel closed, and no new one could be opened."
 			}
-			*tunnel, closed = fresh, fresh.Closed
+			*tunnel, closed, opened = fresh, fresh.Closed, time.Now()
 			if last == waitingForCode {
-				fmt.Println("The address is new; the code is the same.")
-				invite(fresh.URL, gate.Code)
+				say("The address is new; the code is the same.\n" + invite(fresh.URL, gate.Code))
 				continue
 			}
-			fmt.Printf("Tell your AI: the address is new, go on with the same token.\n\n  URL   %s\n\n", fresh.URL)
+			say("Tell your AI: the address is new, go on with the same token.\n\n  URL   " + fresh.URL + "\n\n")
 			if last == waitingForNumber {
 				ask()
 			}
@@ -269,6 +326,7 @@ func run() error {
 		fmt.Fprint(os.Stderr, "Let an AI work on this computer:  pocketlink [options] [FOLDER]\n"+
 			"Where the AI is:                  pocketlink pair URL          (reads the code from standard input)\n"+
 			"                                  pocketlink call TOOL [TEXT]  (- reads the text from standard input)\n"+
+			"                                  pocketlink moved URL         (when the address is new)\n"+
 			"                                  pocketlink forget\n\n")
 		flag.PrintDefaults()
 	}
@@ -283,6 +341,8 @@ func run() error {
 		return forget()
 	case len(args) == 2 && args[0] == "pair":
 		return pair(args[1], os.Stdin)
+	case len(args) == 2 && args[0] == "moved":
+		return moved(args[1])
 	case len(args) == 2 && args[0] == "call":
 		return call(args[1], "", os.Stdin)
 	case len(args) == 3 && args[0] == "call":

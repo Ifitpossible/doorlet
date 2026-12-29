@@ -322,9 +322,10 @@ You need the CODE that the person gave you. It works once.
    EOF
 
    A command that takes longer than 15 seconds goes on: you get its output so
-   far and an id to ask for the rest. Output is given only once, so put the
-   parts together yourself. The last line always tells the state: [exit code
-   N], [stopped] or [still running; ... id N].
+   far and an id to ask for the rest. Each answer has only what is new, so
+   put the parts together yourself. The last line tells the state of the
+   command: [exit code N], [stopped] or [still running; ... id N]. If the
+   last answer got lost, ask for it again with command_output and the id.
 
 4. Delete pocketlink.auth when you are done.
 
