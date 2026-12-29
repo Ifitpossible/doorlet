@@ -99,7 +99,7 @@ pocketlink forget   # 刪除 token
 
 ## 驗證與編譯
 
-正式版由公開的 GitHub Actions 從標籤編譯，並附來源證明：
+正式版由公開的 GitHub Actions 從 `main` 編譯，並附來源證明：
 
 ```sh
 gh attestation verify pocketlink-linux-amd64 --repo Ifitpossible/pocketlink
