@@ -45,15 +45,17 @@ func checkPrivate(folder string) error {
 // More than once, because a child may be born just then.
 func endGroup(command *exec.Cmd) error {
 	err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
-	endSession(command.Process.Pid, 5)
+	endSession(command.Process.Pid, 10)
 	return err
 }
 
 // endSession ends every process of a session, and reports whether none is
 // left. Unlike a process group, a session also holds what "timeout" or a shell
 // with job control started. Only a program that asks for a session of its own
-// gets away, as a system service does.
+// gets away, as a system service does. It must see none several times in a row,
+// because macOS does not show the session of a process that is being born.
 func endSession(id, rounds int) bool {
+	none := 0
 	for range rounds {
 		left := false
 		for _, process := range liveProcesses() {
@@ -62,7 +64,9 @@ func endSession(id, rounds int) bool {
 				_ = syscall.Kill(process, syscall.SIGKILL)
 			}
 		}
-		if !left {
+		if left {
+			none = 0
+		} else if none++; none == 3 {
 			return true
 		}
 		time.Sleep(10 * time.Millisecond)

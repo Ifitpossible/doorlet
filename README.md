@@ -36,7 +36,7 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | | 實測（2026-12-29） |
 |---|---|
 | ChatGPT 一般聊天（GPT-6.2 Sol） | 可以，不用設定 |
-| Gemini 任務模式 | 連得到，完整流程還沒測完 |
+| Gemini 任務模式 | 可以配對並執行指令；Gemini 會要你逐步允許，也可能自己拒絕某些步驟 |
 | Gemini 一般聊天 | 不行 |
 | Claude Code 雲端 | 可以，要先在環境的 Allowed domains 加上 `*.free.pinggy.net` |
 

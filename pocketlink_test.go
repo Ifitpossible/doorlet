@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -324,6 +325,25 @@ func TestWatch(t *testing.T) {
 	}
 }
 
+// Every request gets a connection of its own: see newServer.
+func TestNoOldConnections(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := newServer(http.NotFoundHandler())
+	go func() { _ = server.Serve(listener) }()
+	defer server.Close()
+	reply, err := http.Get("http://" + listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply.Body.Close()
+	if !reply.Close {
+		t.Error("the connection stays open")
+	}
+}
+
 // A tunnel that closes is replaced, and the pairing stays.
 func TestReopen(t *testing.T) {
 	defer func(pause time.Duration) { reopenPause = pause }(reopenPause)
@@ -564,7 +584,7 @@ func TestStopIsPatient(t *testing.T) {
 	if err := os.WriteFile(wrapper, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for range 10 { // The child may be starting at that very moment.
+	for range 40 { // The child may be starting at that very moment.
 		tunnel, err := openTunnel(ctx, wrapper, "127.0.0.1:1")
 		if err != nil {
 			t.Fatal(err)

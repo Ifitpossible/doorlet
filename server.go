@@ -301,7 +301,7 @@ You need the CODE that the person gave you. It works once.
    your token in a file, so that it is never shown:
 
    umask 077
-   N=$(od -An -N4 -tu4 /dev/urandom | awk '{printf "%06d", $1 % 1000000}')
+   N=$(od -An -N4 -tu4 /dev/urandom | awk 'NF{printf "%06d", $1 % 1000000}')
    curl -sSf BASE/pair -H 'Accept: text/plain' -H '`+noWarning+`' -o pocketlink.auth -d '{"code":"CODE","number":"'$N'"}' && echo "number: $N"
 
    Error 403 means that the code is wrong, expired or already used. If the
@@ -334,8 +334,12 @@ Everything ends when the person presses Ctrl+C or the time is up.
 }
 
 func newServer(handler http.Handler) *http.Server {
-	return &http.Server{
-		Handler: handler, ReadTimeout: 15 * time.Second, IdleTimeout: time.Minute,
+	server := &http.Server{
+		Handler: handler, ReadTimeout: 15 * time.Second,
 		WriteTimeout: callLasts + 40*time.Second, MaxHeaderBytes: 16 * 1024,
 	}
+	// An AI may pause for minutes between two requests. If its proxy then used
+	// a connection again that has ended here meanwhile, the request would fail.
+	server.SetKeepAlivesEnabled(false)
+	return server
 }
