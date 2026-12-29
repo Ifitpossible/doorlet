@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -129,6 +130,38 @@ func TestRefusesOtherBroadPlaces(t *testing.T) {
 	t.Setenv("HOME", "")
 	if _, err := openFolder(real); err == nil {
 		t.Error("shared without knowing the home folder")
+	}
+}
+
+func TestJunctionsAndAppData(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("only Windows has these")
+	}
+	top := t.TempDir()
+	hidden := filepath.Join(top, ".hidden")
+	link := filepath.Join(top, "innocent")
+	if err := os.Mkdir(hidden, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("cmd", "/c", "mklink", "/J", link, hidden).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	for _, name := range []string{link, os.Getenv("LOCALAPPDATA"), filepath.Join(os.Getenv("LOCALAPPDATA"), "Microsoft"), os.TempDir()} {
+		if _, err := openFolder(name); err == nil {
+			t.Errorf("shared %q", name)
+		}
+	}
+}
+
+func TestLogShowsTheName(t *testing.T) {
+	folder, _ := testFolder(t)
+	var logged string
+	request := rpcRequest{ID: []byte("1"), Method: "tools/call"}
+	request.Params.Name = "read_file"
+	request.Params.Arguments = []byte(`{"path":"` + strings.Repeat("./", 500) + `docs/note.txt"}`)
+	answer(ctx, folder, request, func(text string) { logged += text })
+	if logged != `read_file "docs/note.txt"` {
+		t.Error(logged)
 	}
 }
 
@@ -401,16 +434,16 @@ func TestDownload(t *testing.T) {
 		t.Error(err)
 	} else {
 		target := filepath.Join(folder, programName(runtime.GOOS))
-		if got, err := cached(folder); got != target || err != nil {
+		if got, err := cached(folder, digest(program)); got != target || err != nil {
 			t.Errorf("cache: %q %v", got, err)
 		}
 		_ = os.WriteFile(path, []byte("changed"), 0o700)
-		if got, _ := cached(folder); got != "" {
+		if got, _ := cached(folder, digest(program)); got != "" {
 			t.Error("ran a changed program")
 		}
 		if runtime.GOOS != "windows" {
 			_ = os.Chmod(folder, 0o777)
-			if _, err := cached(folder); err == nil {
+			if _, err := cached(folder, digest(program)); err == nil {
 				t.Error("trusted a folder that others can change")
 			}
 		}

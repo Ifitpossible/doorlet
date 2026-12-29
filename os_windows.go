@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"unsafe"
@@ -25,7 +26,28 @@ func systemFolders() []string {
 }
 
 func privateFolders(home string) []string {
-	return []string{os.Getenv("APPDATA"), filepath.Join(home, "AppData", "LocalLow")}
+	return []string{os.Getenv("APPDATA"), os.Getenv("LOCALAPPDATA"), filepath.Join(home, "AppData", "LocalLow")}
+}
+
+// realPath asks Windows itself, because filepath.EvalSymlinks does not follow
+// junctions.
+func realPath(name string) (string, error) {
+	file, err := os.Open(name)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	buffer := make([]uint16, 32*1024)
+	length, _, err := syscall.NewLazyDLL("kernel32.dll").NewProc("GetFinalPathNameByHandleW").Call(
+		file.Fd(), uintptr(unsafe.Pointer(&buffer[0])), uintptr(len(buffer)), 0)
+	if length == 0 || int(length) >= len(buffer) {
+		return "", err
+	}
+	real := syscall.UTF16ToString(buffer)
+	if share, ok := strings.CutPrefix(real, `\\?\UNC\`); ok {
+		return `\\` + share, nil
+	}
+	return strings.TrimPrefix(real, `\\?\`), nil
 }
 
 // checkPrivate relies on the default folder being inside the user's profile.

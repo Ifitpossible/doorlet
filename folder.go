@@ -97,7 +97,7 @@ func openFolder(name string) (*Folder, error) {
 		return nil, err
 	}
 	// Judge and show the real place, not a link to it.
-	if full, err = filepath.EvalSymlinks(full); err != nil {
+	if full, err = realPath(full); err != nil {
 		return nil, err
 	}
 	shared, err := os.Stat(full)
@@ -137,12 +137,18 @@ func checkPlace(full string, shared fs.FileInfo) error {
 	if err != nil {
 		return errors.New("cannot tell where your home folder is, so cannot be sure this is not it")
 	}
+	temporary, temporaryErr := os.Stat(os.TempDir())
 	// Compare the folders themselves: one folder can have several spellings.
 	for _, name := range append(systemFolders(), privateFolders(home)...) {
 		system, err := os.Stat(name)
 		for dir := full; err == nil; dir = filepath.Dir(dir) {
-			if info, err := os.Stat(dir); err == nil && os.SameFile(info, system) {
+			info, err := os.Stat(dir)
+			if err == nil && os.SameFile(info, system) {
 				return errors.New("refusing to share a system folder, or one inside it")
+			}
+			// A folder inside the temporary one is fine, although that is in a private place.
+			if err == nil && dir != full && temporaryErr == nil && os.SameFile(info, temporary) {
+				break
 			}
 			if filepath.Dir(dir) == dir {
 				break
@@ -150,7 +156,7 @@ func checkPlace(full string, shared fs.FileInfo) error {
 		}
 	}
 	homes := []string{home}
-	if real, err := filepath.EvalSymlinks(home); err == nil {
+	if real, err := realPath(home); err == nil {
 		homes = append(homes, real)
 	}
 	for _, dir := range homes {

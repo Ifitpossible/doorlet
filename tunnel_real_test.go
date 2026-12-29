@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -36,6 +38,18 @@ func TestPinnedCloudflared(t *testing.T) {
 	for _, target := range []string{"linux/amd64", "linux/arm64", "linux/arm", "linux/386", "darwin/amd64", "darwin/arm64", "windows/amd64", "windows/386"} {
 		system, machine, _ := strings.Cut(target, "/")
 		wanted[assetName(system, machine)] = true
+	}
+	for _, name := range []string{"cloudflared-darwin-amd64", "cloudflared-darwin-arm64"} {
+		data, err := fetch(t.Context(), downloads+cloudflaredVersion+"/"+name+".tgz")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if data, err = untar(data); err != nil {
+			t.Fatal(err)
+		}
+		if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != cloudflaredSums[name] {
+			t.Errorf("%q: %x", name, sum)
+		}
 	}
 	for _, asset := range release.Assets {
 		if wanted[asset.Name] && "sha256:"+cloudflaredSums[asset.Name] != asset.Digest {

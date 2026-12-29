@@ -28,12 +28,16 @@ const cloudflaredVersion = "2026.12.2"
 const downloads = "https://github.com/cloudflare/cloudflared/releases/download/"
 
 var cloudflaredSums = map[string]string{
-	"cloudflared-darwin-amd64.tgz":  "f64432dc7b116f78f70853900cc2bb2fd8bc2d9b38acd704b23dcdce2cacfa97",
-	"cloudflared-darwin-arm64.tgz":  "9a01239dc2fbdb1af4b7ea7230db612069ae2e6a2ca4466ee70e18b04b7156e3",
-	"cloudflared-linux-386":         "ebd67ce26bd6853563b4c1d54ab08f9a48dae125a5de07fd3274c9e1dccc85a2",
-	"cloudflared-linux-amd64":       "758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2",
-	"cloudflared-linux-arm":         "e175a36a85d351d0eb2078bd1f7b7b1ce65330644ab85ce30849244f4eb60010",
-	"cloudflared-linux-arm64":       "4dcab96c353485a9b7f3919c2762f2875560553469460c821a696b6f16e2d947",
+	"cloudflared-darwin-amd64.tgz": "f64432dc7b116f78f70853900cc2bb2fd8bc2d9b38acd704b23dcdce2cacfa97",
+	"cloudflared-darwin-arm64.tgz": "9a01239dc2fbdb1af4b7ea7230db612069ae2e6a2ca4466ee70e18b04b7156e3",
+	"cloudflared-linux-386":        "ebd67ce26bd6853563b4c1d54ab08f9a48dae125a5de07fd3274c9e1dccc85a2",
+	"cloudflared-linux-amd64":      "758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2",
+	"cloudflared-linux-arm":        "e175a36a85d351d0eb2078bd1f7b7b1ce65330644ab85ce30849244f4eb60010",
+	"cloudflared-linux-arm64":      "4dcab96c353485a9b7f3919c2762f2875560553469460c821a696b6f16e2d947",
+	// Not files of the release, but the programs inside the two archives.
+	"cloudflared-darwin-amd64": "9baf2bba0c2d8e7cf4e78e7a452cd69a045d4c02d4b46e2267d2bb8e5230bbe7",
+	"cloudflared-darwin-arm64": "fc141a98e7ea45a691b9c5b72fde614b1e5f17bf4ae3e499084a8da6d6595082",
+
 	"cloudflared-windows-386.exe":   "017709a6d7e6bebb1e6691a0e856002a78ba1431531a31495ce85a04c69305b1",
 	"cloudflared-windows-amd64.exe": "6957105acaf646bd45a85f651057bde93738a7124dc41d6324f8abfe530a7264",
 }
@@ -125,15 +129,11 @@ func download(ctx context.Context, folder, name, want string, get getter, agree 
 		return "", err
 	}
 	target := filepath.Join(folder, programName(runtime.GOOS))
-	if err := os.Rename(part.Name(), target); err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(data)
-	return target, os.WriteFile(target+".sha256", []byte(hex.EncodeToString(sum[:])), 0o600)
+	return target, os.Rename(part.Name(), target)
 }
 
-// cached returns the saved program if it is this version and unchanged, or "".
-func cached(folder string) (string, error) {
+// cached returns the saved program if it has the checksum above, or "".
+func cached(folder, want string) (string, error) {
 	target := filepath.Join(folder, programName(runtime.GOOS))
 	if _, err := os.Lstat(target); err != nil {
 		return "", nil
@@ -142,9 +142,8 @@ func cached(folder string) (string, error) {
 		return "", err
 	}
 	data, err := os.ReadFile(target)
-	want, err2 := os.ReadFile(target + ".sha256")
 	sum := sha256.Sum256(data)
-	if err != nil || err2 != nil || hex.EncodeToString(sum[:]) != string(want) {
+	if err != nil || hex.EncodeToString(sum[:]) != want {
 		return "", nil // Changed or incomplete: fetch it again.
 	}
 	return target, nil
@@ -183,10 +182,10 @@ func findCloudflared(ctx context.Context, agree func(string) bool) (string, erro
 	if err != nil {
 		return "", err
 	}
-	if program, err := cached(folder); err != nil || program != "" {
+	name := assetName(runtime.GOOS, runtime.GOARCH)
+	if program, err := cached(folder, cloudflaredSums[strings.TrimSuffix(name, ".tgz")]); err != nil || program != "" {
 		return program, err
 	}
-	name := assetName(runtime.GOOS, runtime.GOARCH)
 	return download(ctx, folder, name, cloudflaredSums[name], fetch, agree)
 }
 
@@ -267,7 +266,7 @@ func openTunnel(ctx context.Context, program, address string) (*Tunnel, error) {
 		tunnel.Stop()
 		return nil, ctx.Err()
 	case <-tunnel.Closed:
-	case <-time.After(45 * time.Second):
+	case <-time.After(90 * time.Second): // Falling back from QUIC to HTTP/2 takes a while.
 	}
 	tunnel.Stop()
 	return nil, errors.New("the tunnel did not start; a firewall that blocks outgoing port 7844 can cause this")

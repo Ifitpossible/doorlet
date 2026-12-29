@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -119,7 +120,11 @@ func answer(ctx context.Context, folder *Folder, request rpcRequest, log func(st
 			return fail(-32602, "Invalid arguments")
 		}
 		// Quoted, so a path cannot send control codes to the terminal.
-		log(tools[i].name + " " + brief(argument))
+		shown := argument
+		if tools[i].argument == "path" { // Padding such as ./././ must not push the name off the line.
+			shown = path.Clean(strings.ReplaceAll(argument, `\`, "/"))
+		}
+		log(tools[i].name + " " + brief(shown))
 		text, err := tools[i].run(folder, ctx, argument)
 		if err != nil {
 			text = err.Error()
@@ -134,8 +139,8 @@ func answer(ctx context.Context, folder *Folder, request rpcRequest, log func(st
 }
 
 func brief(text string) string {
-	if runes := []rune(text); len(runes) > 100 {
-		return strconv.QuoteToASCII(string(runes[:100])) + "..."
+	if runes := []rune(text); len(runes) > 200 { // The end of a path matters most.
+		return strconv.QuoteToASCII(string(runes[:60])) + "..." + strconv.QuoteToASCII(string(runes[len(runes)-140:]))
 	}
 	return strconv.QuoteToGraphic(text)
 }

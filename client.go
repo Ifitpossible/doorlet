@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -155,7 +156,7 @@ func call(name, arguments string) error {
 	if reply.Result.IsError {
 		return errors.New(text)
 	}
-	fmt.Println(clean(text))
+	fmt.Println(clean(strings.ReplaceAll(text, "\r\n", "\n"))) // Windows files.
 	return nil
 }
 

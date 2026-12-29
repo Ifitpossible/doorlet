@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"syscall"
 )
 
@@ -17,6 +18,9 @@ func isMountPoint(folder, parent fs.FileInfo) bool {
 	b, ok2 := parent.Sys().(*syscall.Stat_t)
 	return ok && ok2 && a.Dev != b.Dev
 }
+
+// realPath follows every link.
+func realPath(name string) (string, error) { return filepath.EvalSymlinks(name) }
 
 // checkPrivate refuses a program folder that somebody else could change.
 func checkPrivate(folder string) error {
