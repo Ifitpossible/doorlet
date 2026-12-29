@@ -507,11 +507,13 @@ func TestStopIsPatient(t *testing.T) {
 	if err := os.WriteFile(wrapper, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	tunnel, err := openTunnel(ctx, wrapper, "127.0.0.1:1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if start := time.Now(); !tunnel.Stop() || time.Since(start) > 2*time.Second {
-		t.Error("the wrapper's child stayed")
+	for range 10 { // The child may be starting at that very moment.
+		tunnel, err := openTunnel(ctx, wrapper, "127.0.0.1:1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if start := time.Now(); !tunnel.Stop() || time.Since(start) > 2*time.Second {
+			t.Error("the wrapper's child stayed")
+		}
 	}
 }

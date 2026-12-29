@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 	"unicode"
 )
 
@@ -39,7 +40,17 @@ func checkPrivate(folder string) error {
 }
 
 // endGroup also ends what the child started, in case it is only a wrapper.
-func endGroup(command *exec.Cmd) error { return syscall.Kill(-command.Process.Pid, syscall.SIGKILL) }
+// More than once, because macOS can miss a child that is being born just then.
+func endGroup(command *exec.Cmd) error {
+	err := syscall.Kill(-command.Process.Pid, syscall.SIGKILL)
+	for range 5 {
+		if syscall.Kill(-command.Process.Pid, syscall.SIGKILL) == syscall.ESRCH {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	return err
+}
 
 // startGroup starts the child in its own session, so that it cannot read the
 // keyboard here: only pocketlink may ask the person something. The returned

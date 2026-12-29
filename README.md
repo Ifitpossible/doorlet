@@ -102,6 +102,7 @@ curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/r
 - 執行檔沒有 Windows 或 Apple 的開發者簽章，系統可能警告。
 - 在 macOS 上強制終止 pocketlink（`kill -9`）時，執行中的指令可能留下。Linux 與 Windows 會自動結束。
 - 知道網址的人可以大量送出請求，讓連線變慢。
+- pinggy.io 給的網址裡含有你的**對外 IP**，拿到網址的人看得到。
 - 匿名通道沒有可用性保證；pinggy.io 免費版最長 60 分鐘。使用時受 [Pinggy](https://pinggy.io/terms_of_service/) 或 [Cloudflare](https://www.cloudflare.com/website-terms/) 的條款約束。
 
 ## AI 端
