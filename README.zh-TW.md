@@ -1,3 +1,5 @@
+<img src="assets/icon.svg" width="120" alt="pocketlink 圖示：電腦螢幕是一扇半開的門">
+
 # pocketlink
 
 [English](README.md)

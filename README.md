@@ -1,3 +1,5 @@
+<img src="assets/icon.svg" width="120" alt="pocketlink icon: a computer screen that is a door standing ajar">
+
 # pocketlink
 
 [繁體中文](README.zh-TW.md)

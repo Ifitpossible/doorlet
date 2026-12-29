@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="A computer screen that is a door standing ajar">
+  <path fill="#64748B" d="M54 98h20v12h14a5 5 0 0 1 0 10H40a5 5 0 0 1 0-10h14z"/>
+  <rect x="6" y="8" width="116" height="94" rx="13" fill="#64748B"/>
+  <path fill="#FBBF24" d="M23 19h84a4 4 0 0 1 4 4v64a4 4 0 0 1-4 4H23z"/>
+  <path fill="#0F766E" d="M17 23a4 4 0 0 1 4-4l47 13v46L21 91a4 4 0 0 1-4-4z"/>
+  <circle cx="58" cy="55" r="5" fill="#FBBF24"/>
+</svg>
