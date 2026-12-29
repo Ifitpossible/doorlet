@@ -222,6 +222,10 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 			send(w, http.StatusForbidden, object{"error": "Pairing refused"})
 			return
 		}
+		if r.Header.Get("Accept") == "text/plain" { // A file for curl -H @file, as in the guide.
+			say(w, http.StatusOK, "Authorization: Bearer "+token+"\n")
+			return
+		}
 		send(w, http.StatusOK, object{"token": token})
 	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { say(w, http.StatusOK, guide(r.Host)) })
@@ -290,24 +294,32 @@ func guide(host string) string {
 	return strings.ReplaceAll(`pocketlink: a person lets you, an AI, work on their computer for a short time.
 You need the CODE that the person gave you. It works once.
 
-1. Pair. Make the 6-digit number with this command; do not think one up:
+1. Pair. This makes a random 6-digit number (do not think one up) and saves
+   your token in a file, so that it is never shown:
 
+   umask 077
    N=$(od -An -N4 -tu4 /dev/urandom | awk '{printf "%06d", $1 % 1000000}')
-   curl -sS BASE/pair -d '{"code":"CODE","number":"'$N'"}'; echo "  number: $N"
+   curl -sSf BASE/pair -H 'Accept: text/plain' -o pocketlink.auth -d '{"code":"CODE","number":"'$N'"}' && echo "number: $N"
 
-   "Pairing refused" means that the code is wrong, expired or already used. If
-   the person has just typed it for you, somebody else may have used it: tell
-   them to press Ctrl+C and start again.
+   Error 403 means that the code is wrong, expired or already used. If the
+   person has just started pocketlink, somebody else may have used the code:
+   tell them to press Ctrl+C and start again.
 
-2. Tell the person the number. They type it on that computer; until then you
-   get "Waiting". Keep the token to yourself.
+2. Tell the person the number, and wait until they say that they typed it on
+   that computer. Before that the token opens nothing, and you get "Waiting".
 
 3. See what you can do, then do it. The body is the tool's only argument:
 
-   curl -sS BASE/tools -H 'Authorization: Bearer TOKEN'
-   curl -sS BASE/tool/NAME -H 'Authorization: Bearer TOKEN' --data-binary @- <<'EOF'
+   curl -sS -m 40 BASE/tools -H @pocketlink.auth
+   curl -sS -m 40 BASE/tool/NAME -H @pocketlink.auth --data-binary @- <<'EOF'
    ARGUMENT
    EOF
+
+   Every answer comes within 20 seconds. A command that takes longer goes on,
+   and you get an id to ask for the rest. Output is given only once, so put
+   the parts together yourself.
+
+4. Delete pocketlink.auth when you are done.
 
 An MCP client can use BASE/mcp (Streamable HTTP) with the same token.
 Everything ends when the person presses Ctrl+C or the time is up.

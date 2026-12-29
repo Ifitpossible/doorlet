@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -262,6 +263,52 @@ func TestNobodyWaits(t *testing.T) {
 	}
 }
 
+// The commands in the guide, run as an AI would copy them.
+func TestGuideWorksAsWritten(t *testing.T) {
+	bash, err := exec.LookPath("bash")
+	if err != nil || strings.Contains(strings.ToLower(bash), "system32") {
+		t.Skip("needs bash") // That one starts WSL, another computer in a way.
+	}
+	s, _ := testCommands(t)
+	gate := newGate(time.Hour, time.Now)
+	server := httptest.NewServer(newHandler(s.service(), gate, func(string) {}))
+	defer server.Close()
+	text := guide(strings.TrimPrefix(server.URL, "http://"))
+	block := func(from, to string) string {
+		_, rest, ok := strings.Cut(text, from)
+		inside, _, ok2 := strings.Cut(rest, to)
+		if !ok || !ok2 {
+			t.Fatalf("no %q in the guide", from)
+		}
+		lines := strings.Split(from+inside+to, "\n")
+		for i := range lines {
+			lines[i] = strings.TrimPrefix(lines[i], "   ")
+		}
+		return strings.Join(lines, "\n") + "\n"
+	}
+	away := t.TempDir()
+	run := func(script string) string {
+		program := exec.Command(bash, "-c", script)
+		program.Dir = away
+		output, err := program.CombinedOutput()
+		if err != nil {
+			t.Errorf("%v: %s\n%s", err, script, output)
+		}
+		return string(output)
+	}
+	token := func() string { data, _ := os.ReadFile(filepath.Join(away, "pocketlink.auth")); return string(data) }
+	paired := run(strings.Replace(block("umask 077", `echo "number: $N"`), `"CODE"`, `"`+gate.Code+`"`, 1))
+	if !strings.HasPrefix(token(), "Authorization: Bearer ") || strings.Contains(paired, "Bearer") || !strings.HasPrefix(paired, "number: ") {
+		t.Fatalf("%q", paired)
+	}
+	gate.Approve(strings.TrimPrefix(paired, "number: "))
+	use := block("curl -sS -m 40 "+server.URL+"/tools", "   EOF")
+	got := run(strings.Replace(strings.Replace(use, "/tool/NAME", "/tool/run_command", 1), "ARGUMENT", "echo works", 1))
+	if !strings.Contains(got, "/tool/run_command") || !strings.HasSuffix(got, "\nworks\n[exit code 0]\n") {
+		t.Errorf("%q", got)
+	}
+}
+
 func TestPlain(t *testing.T) {
 	if got := plain([]byte("a\r\n10%\r20%\r\n\x1b]0;title\x07b\x1b[1;31mc\x1b[0m\u202e")); got != "a\n10%\n20%\nbc\ufffd" {
 		t.Errorf("%q", got)
@@ -298,7 +345,7 @@ func TestPlainSide(t *testing.T) {
 	page, _ := io.ReadAll(reply.Body)
 	reply.Body.Close()
 	text := string(page)
-	if !strings.Contains(text, "curl -sS "+server.URL+"/pair") {
+	if !strings.Contains(text, "curl -sSf "+server.URL+"/pair") {
 		t.Error("the guide has the wrong address")
 	}
 	for _, secret := range []string{gate.Code, folder, userName(), runtime.GOARCH} {
@@ -321,6 +368,9 @@ func TestPlainSide(t *testing.T) {
 		t.Error(err)
 	}
 	if err := call("command_output", "99", nil); err == nil || !strings.Contains(err.Error(), "No command") {
+		t.Error(err)
+	}
+	if err := call("command_output", "1", nil); err == nil || !strings.Contains(err.Error(), "has ended") {
 		t.Error(err)
 	}
 	folderOnly, _ := testFolder(t)
