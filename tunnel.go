@@ -21,7 +21,7 @@ import (
 	"time"
 )
 
-// The one cloudflared release that pocketlink downloads. To update it, change
+// The one cloudflared release that doorlet downloads. To update it, change
 // the version, run TestPinnedCloudflared and copy the checksums it prints.
 const cloudflaredVersion = "2026.12.2"
 
@@ -58,11 +58,11 @@ func assetName(system, machine string) string {
 }
 
 func cacheFolder() (string, error) {
-	if chosen := os.Getenv("POCKETLINK_CACHE"); chosen != "" {
+	if chosen := os.Getenv("DOORLET_CACHE"); chosen != "" {
 		return filepath.Abs(chosen)
 	}
 	base, err := os.UserCacheDir()
-	return filepath.Join(base, "pocketlink"), err
+	return filepath.Join(base, "doorlet"), err
 }
 
 type getter func(ctx context.Context, url string) ([]byte, error)
@@ -210,7 +210,7 @@ func (t *Tunnel) Stop() bool {
 // openTunnel starts an anonymous tunnel to this address.
 func openTunnel(ctx context.Context, program, address string) (*Tunnel, error) {
 	// An empty settings file, so the tunnel ignores any other Cloudflare setup here.
-	empty, err := os.CreateTemp("", "pocketlink-*.yml")
+	empty, err := os.CreateTemp("", "doorlet-*.yml")
 	if err != nil {
 		return nil, err
 	}
@@ -258,7 +258,7 @@ func openTunnel(ctx context.Context, program, address string) (*Tunnel, error) {
 	}()
 	if err := <-started; err != nil {
 		tunnel.Stop()
-		return nil, fmt.Errorf("cannot run cloudflared (if that folder forbids programs, set POCKETLINK_CACHE to another one): %w", err)
+		return nil, fmt.Errorf("cannot run cloudflared (if that folder forbids programs, set DOORLET_CACHE to another one): %w", err)
 	}
 	select {
 	case tunnel.URL = <-found:

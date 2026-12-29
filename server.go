@@ -109,7 +109,7 @@ func answer(ctx context.Context, service Service, request rpcRequest) object {
 		}
 		reply["result"] = object{
 			"protocolVersion": version, "capabilities": object{"tools": object{}},
-			"serverInfo":   object{"name": "pocketlink", "version": appVersion},
+			"serverInfo":   object{"name": "doorlet", "version": appVersion},
 			"instructions": service.about,
 		}
 	case "ping":
@@ -294,7 +294,7 @@ func guide(host string) string {
 	if strings.HasPrefix(host, "127.0.0.1") {
 		base = "http://" + host
 	}
-	return strings.ReplaceAll(`pocketlink: a person lets you, an AI, work on their computer for a short time.
+	return strings.ReplaceAll(`doorlet: a person lets you, an AI, work on their computer for a short time.
 You need the CODE that the person gave you. It works once.
 
 1. Pair. This makes a random 6-digit number (do not think one up) and saves
@@ -302,10 +302,10 @@ You need the CODE that the person gave you. It works once.
 
    umask 077
    N=$(od -An -N4 -tu4 /dev/urandom | awk 'NF{printf "%06d", $1 % 1000000}')
-   curl -sSf BASE/pair -H 'Accept: text/plain' -H '`+noWarning+`' -o pocketlink.auth -d '{"code":"CODE","number":"'$N'"}' && echo "number: $N"
+   curl -sSf BASE/pair -H 'Accept: text/plain' -H '`+noWarning+`' -o doorlet.auth -d '{"code":"CODE","number":"'$N'"}' && echo "number: $N"
 
    Error 403 means that the code is wrong, expired or already used. If the
-   person has just started pocketlink, somebody else may have used the code:
+   person has just started doorlet, somebody else may have used the code:
    tell them to press Ctrl+C and start again.
 
 2. Tell the person the number, and wait until they say that they typed it on
@@ -316,8 +316,8 @@ You need the CODE that the person gave you. It works once.
 
 3. See what you can do, then do it. The body is the tool's only argument:
 
-   curl -sS -m 40 BASE/tools -H @pocketlink.auth
-   curl -sS -m 40 BASE/tool/NAME -H @pocketlink.auth --data-binary @- <<'EOF'
+   curl -sS -m 40 BASE/tools -H @doorlet.auth
+   curl -sS -m 40 BASE/tool/NAME -H @doorlet.auth --data-binary @- <<'EOF'
    ARGUMENT
    EOF
 
@@ -327,7 +327,7 @@ You need the CODE that the person gave you. It works once.
    command: [exit code N], [stopped] or [still running; ... id N]. If the
    last answer got lost, ask for it again with command_output and the id.
 
-4. Delete pocketlink.auth when you are done.
+4. Delete doorlet.auth when you are done.
 
 An MCP client can use BASE/mcp (Streamable HTTP) with the same token.
 Everything ends when the person presses Ctrl+C or the time is up.

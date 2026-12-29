@@ -75,7 +75,7 @@ func endSession(id, rounds int) bool {
 }
 
 // startGroup starts the child in its own session, so that it cannot read the
-// keyboard here: only pocketlink may ask the person something. The returned
+// keyboard here: only doorlet may ask the person something. The returned
 // function ends what the child left behind, and reports whether that worked.
 func startGroup(command *exec.Cmd, attributes *syscall.SysProcAttr) (func() bool, error) {
 	attributes.Setsid = true

@@ -1,5 +1,5 @@
 dist/
-/pocketlink
-/pocketlink.exe
+/doorlet
+/doorlet.exe
 *.test
 *.test.exe

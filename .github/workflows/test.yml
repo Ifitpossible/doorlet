@@ -27,16 +27,16 @@ jobs:
           VERSION=v0.0.0 ./build.sh
           python3 -m http.server 8123 --bind 127.0.0.1 --directory dist &
           sleep 3
-          export POCKETLINK_BASE=http://127.0.0.1:8123 POCKETLINK_CACHE="$RUNNER_TEMP/cache"
+          export DOORLET_BASE=http://127.0.0.1:8123 DOORLET_CACHE="$RUNNER_TEMP/cache"
           if [ "$RUNNER_OS" = Windows ]; then
             powershell -NoProfile -ExecutionPolicy Bypass -File dist/run.ps1 --version | tee out.txt
             powershell -NoProfile -Command '& ([scriptblock]::Create((irm http://127.0.0.1:8123/run.ps1))) --version' | tee out2.txt
-            grep "pocketlink v0.0.0" out2.txt
+            grep "doorlet v0.0.0" out2.txt
           else
             sh dist/run.sh --version | tee out.txt
             curl -fsSL http://127.0.0.1:8123/run.sh | sh -s -- --version | tee -a out.txt
           fi
-          grep "pocketlink v0.0.0" out.txt
+          grep "doorlet v0.0.0" out.txt
       - name: Checksums of cloudflared and the key of pinggy.io
         if: runner.os == 'Linux'
         run: go test -tags tunnel -run TestPinned -v .

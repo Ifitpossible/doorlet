@@ -1,12 +1,12 @@
-<img src="assets/icon.svg" width="120" alt="pocketlink icon: a computer screen that is a door standing ajar">
+<img src="assets/icon.svg" width="120" alt="doorlet icon: a computer screen that is a door standing ajar">
 
-# pocketlink
+# doorlet
 
 [繁體中文](README.zh-TW.md)
 
 Let your AI debug a computer for a while, **without signing in to anything there**. One command, no account, no administrator rights. Close it and the connection is gone. Windows, macOS and Linux.
 
-> **Early version.** It was reviewed by AI only, not by a professional security audit. **Once paired, the AI can do anything that you can do in that terminal.** On a computer of your company or school, ask for permission first. If a security system blocks pocketlink, do not work around it.
+> **Early version.** It was reviewed by AI only, not by a professional security audit. **Once paired, the AI can do anything that you can do in that terminal.** On a computer of your company or school, ask for permission first. If a security system blocks doorlet, do not work around it.
 
 ## Use
 
@@ -15,13 +15,13 @@ On the computer that needs help, open a terminal and go to the folder you want t
 **Windows (PowerShell)**
 
 ```powershell
-irm https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.ps1 | iex
+irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1 | iex
 ```
 
 **macOS / Linux**
 
 ```sh
-curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.sh | sh
+curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh | sh
 ```
 
 Then:
@@ -56,27 +56,27 @@ Others are untested. If you are not sure, just ask your AI to try. If it says th
 With options:
 
 ```sh
-curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.sh | sh -s -- --read-only ~/Documents/demo
+curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh | sh -s -- --read-only ~/Documents/demo
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.ps1))) --read-only C:\demo
+& ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only C:\demo
 ```
 
-**You would rather not run a script from the internet?** Fair enough. Download the program for your system and `SHA256SUMS` from [Releases](https://github.com/Ifitpossible/pocketlink/releases), compare the checksum, and run it. You can also verify where it was built, or build it yourself: see below.
+**You would rather not run a script from the internet?** Fair enough. Download the program for your system and `SHA256SUMS` from [Releases](https://github.com/Ifitpossible/doorlet/releases), compare the checksum, and run it. You can also verify where it was built, or build it yourself: see below.
 
 ## What it does on your computer
 
 | | |
 |---|---|
-| Connects to | `github.com` (only to download) and the tunnel service: `free.pinggy.io` on port 443, or with `--via cloudflare` `api.trycloudflare.com` and Cloudflare on port 7844. pocketlink itself has no telemetry |
-| Writes | `pocketlink` (and `cloudflared`) in its cache folder. Beyond that, only the AI's commands change files |
+| Connects to | `github.com` (only to download) and the tunnel service: `free.pinggy.io` on port 443, or with `--via cloudflare` `api.trycloudflare.com` and Cloudflare on port 7844. doorlet itself has no telemetry |
+| Writes | `doorlet` (and `cloudflared`) in its cache folder. Beyond that, only the AI's commands change files |
 | Runs | The commands that the AI asks for: in the built-in PowerShell 5.1 on Windows, in `bash` (or else `sh`) on macOS and Linux |
 | Never | Starts with the computer, asks for administrator rights, updates itself, or switches to another tunnel service by itself |
 
-The cache folder is `~/.cache/pocketlink` (or under `XDG_CACHE_HOME`), and `%LOCALAPPDATA%\pocketlink` on Windows. Delete it and pocketlink is gone.
+The cache folder is `~/.cache/doorlet` (or under `XDG_CACHE_HOME`), and `%LOCALAPPDATA%\doorlet` on Windows. Delete it and doorlet is gone.
 
-Environment variables: `POCKETLINK_CACHE` moves the cache, `POCKETLINK_BASE` changes where the launcher downloads from (the checksum must still match), and `POCKETLINK_SESSION` moves the token file on the AI's side.
+Environment variables: `DOORLET_CACHE` moves the cache, `DOORLET_BASE` changes where the launcher downloads from (the checksum must still match), and `DOORLET_SESSION` moves the token file on the AI's side.
 
 ## How it protects you
 
@@ -105,13 +105,13 @@ Environment variables: `POCKETLINK_CACHE` moves the cache, `POCKETLINK_BASE` cha
 
 ## What it cannot protect you from
 
-- **The tunnel service can see the traffic, and could misuse the connection.** HTTPS ends at pinggy.io or Cloudflare, so they could technically take the token, and by default that means running commands. If a computer must not depend on them, do not use pocketlink there.
+- **The tunnel service can see the traffic, and could misuse the connection.** HTTPS ends at pinggy.io or Cloudflare, so they could technically take the token, and by default that means running commands. If a computer must not depend on them, do not use doorlet there.
 - **What the AI reads may mislead it.** Text hidden in a log, a web page or source code may make it run commands that you did not ask for. Watch the screen, and press `Ctrl+C` if something looks wrong.
 - **What the AI reads becomes part of the chat**, and is kept by that AI service.
 - **A break-in at the publisher's GitHub account.** The launcher, the checksums and the programs all come from there.
 - **Malware that is already on the computer**, or somebody who can act as your user.
 - The programs are not signed for Windows or macOS, so the system may warn you.
-- If pocketlink is killed by force on macOS or Linux (`kill -9`), running commands may stay. Windows ends them.
+- If doorlet is killed by force on macOS or Linux (`kill -9`), running commands may stay. Windows ends them.
 - Whoever knows the address can send many requests and slow the connection down.
 - The address from pinggy.io contains your **public IP address**, visible to everyone who gets it.
 - Anonymous tunnels come without any promise. The free ones of pinggy.io last 60 minutes at most; then you get a new address. If the service gave the old address to somebody else while the AI still sends requests there, that person would get the token, but would also need the new address to use it. The terms of [Pinggy](https://pinggy.io/terms_of_service/) or [Cloudflare](https://www.cloudflare.com/website-terms/) apply.
@@ -121,13 +121,13 @@ Environment variables: `POCKETLINK_CACHE` moves the cache, `POCKETLINK_BASE` cha
 `curl` is enough, and the `URL` explains how (the text is `guide` in `server.go`). The same program also works, and keeps the token in a private file without showing it:
 
 ```sh
-echo 'XXXX-XXXX-…' | pocketlink pair https://xxxx.free.pinggy.net   # prints the 6 digits for the person to type
-pocketlink call run_command 'uname -a'
-pocketlink call run_command - < script.sh
-pocketlink call command_output 3   # a command that takes over 15 seconds gets an id; without one, lists all
-pocketlink call stop_command 3
-pocketlink moved https://yyyy.free.pinggy.net   # when the screen shows a new address
-pocketlink forget                  # deletes the token
+echo 'XXXX-XXXX-…' | doorlet pair https://xxxx.free.pinggy.net   # prints the 6 digits for the person to type
+doorlet call run_command 'uname -a'
+doorlet call run_command - < script.sh
+doorlet call command_output 3   # a command that takes over 15 seconds gets an id; without one, lists all
+doorlet call stop_command 3
+doorlet moved https://yyyy.free.pinggy.net   # when the screen shows a new address
+doorlet forget                  # deletes the token
 ```
 
 With `--read-only`, the tools are `list_files`, `read_file` and `search_text`.
@@ -139,7 +139,7 @@ With `--read-only`, the tools are `list_files`, `read_file` and `search_text`.
 Releases are built from `main` by public GitHub Actions, with a proof of origin:
 
 ```sh
-gh attestation verify pocketlink-linux-amd64 --repo Ifitpossible/pocketlink
+gh attestation verify doorlet-linux-amd64 --repo Ifitpossible/doorlet
 ```
 
 Built with the Go version in `go.mod`, the same source gives the same checksums:

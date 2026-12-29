@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds every release file into dist/. Needs Go; users of pocketlink do not.
+# Builds every release file into dist/. Needs Go; users of doorlet do not.
 # The same source, Go version and VERSION always give the same files.
 set -eu
 cd "$(dirname "$0")"
@@ -10,10 +10,10 @@ for target in linux/amd64 linux/arm64 linux/arm linux/386 darwin/amd64 darwin/ar
     os=${target%/*} arch=${target#*/} ext=
     [ "$os" = windows ] && ext=.exe
     CGO_ENABLED=0 GOARM=6 GOOS=$os GOARCH=$arch \
-        go build -trimpath -buildvcs=false -ldflags="-X main.appVersion=$version" -o "dist/pocketlink-$os-$arch$ext" .
+        go build -trimpath -buildvcs=false -ldflags="-X main.appVersion=$version" -o "dist/doorlet-$os-$arch$ext" .
 done
 cd dist
-if command -v sha256sum >/dev/null; then sha256sum pocketlink-*; else shasum -a 256 pocketlink-*; fi | sed 's/ \*/  /' > SHA256SUMS
+if command -v sha256sum >/dev/null; then sha256sum doorlet-*; else shasum -a 256 doorlet-*; fi | sed 's/ \*/  /' > SHA256SUMS
 # Each launcher carries its version and checksums, so it can only run these files.
 for file in run.sh run.ps1; do
     awk -v version="$version" '

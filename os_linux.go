@@ -34,7 +34,7 @@ func liveProcesses() []int {
 	return found
 }
 
-// startTied makes the child end when pocketlink does, even if it is killed.
+// startTied makes the child end when doorlet does, even if it is killed.
 func startTied(command *exec.Cmd) (func() bool, error) {
 	return startGroup(command, &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL})
 }

@@ -2,7 +2,7 @@
 
 ## Reporting a problem
 
-Please report it privately through **Security → Report a vulnerability** in this repository, not in a public issue. Include the version (`pocketlink --version`), the operating system and the steps to reproduce it. One person maintains this project, so an answer may take time.
+Please report it privately through **Security → Report a vulnerability** in this repository, not in a public issue. Include the version (`doorlet --version`), the operating system and the steps to reproduce it. One person maintains this project, so an answer may take time.
 
 Only the latest version gets security fixes.
 
@@ -14,12 +14,12 @@ Only the latest version gets security fixes.
 | Somebody who saw a photo of the code | Can use the code first, but can do nothing unless you type their 6-digit number. Until then the computer shows no text that they send |
 | A malicious web page in the user's browser | Every request with an `Origin` is refused |
 | Somebody who gets an old address after the tunnel was replaced | May receive the token if the AI still sends requests there, but cannot use it without the new address |
-| A paired AI, by default | Can do whatever the person who started pocketlink can do. Every command is shown in full before it runs, and control characters cannot hide it. Commands end with the session, or a warning appears if that fails |
+| A paired AI, by default | Can do whatever the person who started doorlet can do. Every command is shown in full before it runs, and control characters cannot hide it. Commands end with the session, or a warning appears if that fails |
 | A paired but misled AI, with `--read-only` | Can only read the files of the shared folder that are not filtered out. Cannot write, run anything or leave the folder |
 | Other users of the same computer | Cannot read the token or swap the program (macOS and Linux; on Windows this depends on the rights of the user's profile folder) |
 | A false pinggy.io | Without the right host key there is no connection |
 | A malicious server, towards the AI's side | Redirects are not followed, replies are limited in size, and control characters are filtered |
 
-**Out of scope:** a tunnel service (pinggy.io, Cloudflare) or GitHub that is malicious or broken into; a user account or computer that is already compromised; how an AI service keeps what it reads; harm done by a paired AI in the default mode; programs that detach on purpose and go on after the connection ends; and, on macOS and Linux, commands that stay after pocketlink was killed by force (`kill -9`) or that were started with `sudo`.
+**Out of scope:** a tunnel service (pinggy.io, Cloudflare) or GitHub that is malicious or broken into; a user account or computer that is already compromised; how an AI service keeps what it reads; harm done by a paired AI in the default mode; programs that detach on purpose and go on after the connection ends; and, on macOS and Linux, commands that stay after doorlet was killed by force (`kill -9`) or that were started with `sudo`.
 
 Any way to break a row of this table is a security problem.

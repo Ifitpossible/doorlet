@@ -29,7 +29,7 @@ const (
 var terminalCodes = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[@-Z\\-_]`)
 
 // Commands runs what the AI asks for, with the rights of whoever started
-// pocketlink. There is no filter: the pairing decides who may do this.
+// doorlet. There is no filter: the pairing decides who may do this.
 type Commands struct {
 	folder string
 	log    func(string)

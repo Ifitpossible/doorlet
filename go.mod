@@ -1,4 +1,4 @@
-module pocketlink
+module doorlet
 
 go 1.27.5
 

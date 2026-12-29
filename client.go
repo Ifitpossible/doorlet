@@ -23,11 +23,11 @@ type session struct{ URL, Token string }
 const maxReply = 4 << 20
 
 func sessionFile() (string, error) {
-	if chosen := os.Getenv("POCKETLINK_SESSION"); chosen != "" {
+	if chosen := os.Getenv("DOORLET_SESSION"); chosen != "" {
 		return chosen, nil
 	}
 	base, err := os.UserConfigDir()
-	return filepath.Join(base, "pocketlink", "session.json"), err
+	return filepath.Join(base, "doorlet", "session.json"), err
 }
 
 // post sends the body and returns the reply.
@@ -110,7 +110,7 @@ func pair(address string, input io.Reader) error {
 		return err
 	}
 	fmt.Printf("The code was accepted. Now the person must type this number on their computer: %s\n", number)
-	fmt.Println("After that: pocketlink call run_command 'TEXT', or call list_files if they share only a folder.")
+	fmt.Println("After that: doorlet call run_command 'TEXT', or call list_files if they share only a folder.")
 	return nil
 }
 

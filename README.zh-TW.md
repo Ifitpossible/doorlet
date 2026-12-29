@@ -1,6 +1,6 @@
-<img src="assets/icon.svg" width="120" alt="pocketlink 圖示：電腦螢幕是一扇半開的門">
+<img src="assets/icon.svg" width="120" alt="doorlet 圖示：電腦螢幕是一扇半開的門">
 
-# pocketlink
+# doorlet
 
 [English](README.md)
 
@@ -15,13 +15,13 @@
 **Windows（PowerShell）**
 
 ```powershell
-irm https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.ps1 | iex
+irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1 | iex
 ```
 
 **macOS / Linux**
 
 ```sh
-curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.sh | sh
+curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh | sh
 ```
 
 接著：
@@ -56,27 +56,27 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 要加選項時：
 
 ```sh
-curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.sh | sh -s -- --read-only ~/Documents/demo
+curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh | sh -s -- --read-only ~/Documents/demo
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/Ifitpossible/pocketlink/releases/latest/download/run.ps1))) --read-only C:\demo
+& ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only C:\demo
 ```
 
-**不想直接執行網路上的指令檔？** 這很合理。從 [Releases](https://github.com/Ifitpossible/pocketlink/releases) 下載對應的執行檔與 `SHA256SUMS`，比對後直接執行，或用下方方法驗證來源、自行編譯。
+**不想直接執行網路上的指令檔？** 這很合理。從 [Releases](https://github.com/Ifitpossible/doorlet/releases) 下載對應的執行檔與 `SHA256SUMS`，比對後直接執行，或用下方方法驗證來源、自行編譯。
 
 ## 它會在你的電腦上做什麼
 
 | | |
 |---|---|
-| 連線到 | `github.com`（只在下載時）與通道服務：預設是 `free.pinggy.io` 的 443 連接埠；選 `--via cloudflare` 時是 `api.trycloudflare.com` 與 Cloudflare 的 7844 連接埠。pocketlink 本身沒有遙測 |
-| 寫入 | 快取資料夾裡的 `pocketlink`（與 `cloudflared`）。除此之外，只有 AI 的指令會改動檔案 |
+| 連線到 | `github.com`（只在下載時）與通道服務：預設是 `free.pinggy.io` 的 443 連接埠；選 `--via cloudflare` 時是 `api.trycloudflare.com` 與 Cloudflare 的 7844 連接埠。doorlet 本身沒有遙測 |
+| 寫入 | 快取資料夾裡的 `doorlet`（與 `cloudflared`）。除此之外，只有 AI 的指令會改動檔案 |
 | 執行 | AI 要求的指令。Windows 用內建的 PowerShell 5.1，macOS 與 Linux 用 `bash`（沒有就用 `sh`） |
 | 不會 | 開機自動啟動、自行要求管理員權限、自動更新、自動換一家通道服務 |
 
-快取資料夾是 `~/.cache/pocketlink`（有設定 `XDG_CACHE_HOME` 則依其位置），Windows 是 `%LOCALAPPDATA%\pocketlink`。刪掉它就完全移除。
+快取資料夾是 `~/.cache/doorlet`（有設定 `XDG_CACHE_HOME` 則依其位置），Windows 是 `%LOCALAPPDATA%\doorlet`。刪掉它就完全移除。
 
-環境變數：`POCKETLINK_CACHE` 改變快取位置，`POCKETLINK_BASE` 改變啟動指令檔的下載來源（仍須符合校驗碼），`POCKETLINK_SESSION` 改變 AI 端 token 檔的位置。
+環境變數：`DOORLET_CACHE` 改變快取位置，`DOORLET_BASE` 改變啟動指令檔的下載來源（仍須符合校驗碼），`DOORLET_SESSION` 改變 AI 端 token 檔的位置。
 
 ## 安全設計
 
@@ -110,7 +110,7 @@ curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/r
 - **發布者的 GitHub 帳號被入侵。** 指令檔、校驗碼與執行檔都來自同一處。
 - **你的電腦已有惡意程式**，或有人能以你的帳號操作。
 - 執行檔沒有 Windows 或 Apple 的開發者簽章，系統可能警告。
-- 在 macOS 與 Linux 上強制終止 pocketlink（`kill -9`）時，執行中的指令可能留下。Windows 會自動結束。
+- 在 macOS 與 Linux 上強制終止 doorlet（`kill -9`）時，執行中的指令可能留下。Windows 會自動結束。
 - 知道網址的人可以大量送出請求，讓連線變慢。
 - pinggy.io 給的網址裡含有你的**對外 IP**，拿到網址的人看得到。
 - 匿名通道沒有可用性保證；pinggy.io 免費版每 60 分鐘會換一次網址。如果服務把舊網址給了別人，而 AI 還在對它送請求，那個人會拿到 token，但還要知道新網址才能用。使用時受 [Pinggy](https://pinggy.io/terms_of_service/) 或 [Cloudflare](https://www.cloudflare.com/website-terms/) 的條款約束。
@@ -120,13 +120,13 @@ curl -fsSL https://github.com/Ifitpossible/pocketlink/releases/latest/download/r
 只有 `curl` 就能用，步驟寫在 `URL` 的首頁（原文在 `server.go` 的 `guide`）。也可以用同一個執行檔，token 會存在私人檔案，不會顯示：
 
 ```sh
-echo 'XXXX-XXXX-…' | pocketlink pair https://xxxx.free.pinggy.net   # 印出 6 位數，請使用者輸入
-pocketlink call run_command 'uname -a'
-pocketlink call run_command - < script.sh
-pocketlink call command_output 3   # 超過 15 秒的指令會給一個編號；不寫編號就列出全部
-pocketlink call stop_command 3
-pocketlink moved https://yyyy.free.pinggy.net   # 畫面顯示新網址時
-pocketlink forget                  # 刪除 token
+echo 'XXXX-XXXX-…' | doorlet pair https://xxxx.free.pinggy.net   # 印出 6 位數，請使用者輸入
+doorlet call run_command 'uname -a'
+doorlet call run_command - < script.sh
+doorlet call command_output 3   # 超過 15 秒的指令會給一個編號；不寫編號就列出全部
+doorlet call stop_command 3
+doorlet moved https://yyyy.free.pinggy.net   # 畫面顯示新網址時
+doorlet forget                  # 刪除 token
 ```
 
 `--read-only` 時的工具是 `list_files`、`read_file` 與 `search_text`。
@@ -138,7 +138,7 @@ pocketlink forget                  # 刪除 token
 正式版由公開的 GitHub Actions 從 `main` 編譯，並附來源證明：
 
 ```sh
-gh attestation verify pocketlink-linux-amd64 --repo Ifitpossible/pocketlink
+gh attestation verify doorlet-linux-amd64 --repo Ifitpossible/doorlet
 ```
 
 用 `go.mod` 指定的 Go 版本自行編譯，應得到相同的校驗碼：

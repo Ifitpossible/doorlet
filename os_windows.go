@@ -77,7 +77,7 @@ type jobLimits struct {
 // The build fails if the size is not what Windows expects: 144 bytes, or 112 on 32-bit.
 var _ = [1]struct{}{}[unsafe.Sizeof(jobLimits{})-80-8*unsafe.Sizeof(uintptr(0))]
 
-// startTied puts the child in a job that Windows ends when pocketlink ends,
+// startTied puts the child in a job that Windows ends when doorlet ends,
 // even if it is killed. Whatever the child starts is in the job as well. The
 // returned function ends what the child left behind.
 func startTied(command *exec.Cmd) (func() bool, error) {

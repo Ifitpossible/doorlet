@@ -309,7 +309,7 @@ func TestGuideWorksAsWritten(t *testing.T) {
 		}
 		return string(output)
 	}
-	token := func() string { data, _ := os.ReadFile(filepath.Join(away, "pocketlink.auth")); return string(data) }
+	token := func() string { data, _ := os.ReadFile(filepath.Join(away, "doorlet.auth")); return string(data) }
 	paired := run(strings.Replace(block("umask 077", `echo "number: $N"`), `"CODE"`, `"`+gate.Code+`"`, 1))
 	if !strings.HasPrefix(token(), "Authorization: Bearer ") || strings.Contains(paired, "Bearer") || !strings.HasPrefix(paired, "number: ") {
 		t.Fatalf("%q", paired)
@@ -366,7 +366,7 @@ func TestPlainSide(t *testing.T) {
 			t.Errorf("the public page shows %q", secret)
 		}
 	}
-	t.Setenv("POCKETLINK_SESSION", filepath.Join(t.TempDir(), "session.json"))
+	t.Setenv("DOORLET_SESSION", filepath.Join(t.TempDir(), "session.json"))
 	if err := pair(server.URL, strings.NewReader(gate.Code+"\n")); err != nil {
 		t.Fatal(err)
 	}

@@ -568,7 +568,7 @@ func TestDownload(t *testing.T) {
 }
 
 func TestClient(t *testing.T) {
-	t.Setenv("POCKETLINK_SESSION", filepath.Join(t.TempDir(), "session.json"))
+	t.Setenv("DOORLET_SESSION", filepath.Join(t.TempDir(), "session.json"))
 	reached := false
 	other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
 	defer other.Close()

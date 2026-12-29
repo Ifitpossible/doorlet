@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fetches one fixed version of pocketlink into your own cache folder, checks it,
+# Fetches one fixed version of doorlet into your own cache folder, checks it,
 # and runs it. No administrator rights. All code is inside functions, so that a
 # download cut short runs nothing.
 set -eu
@@ -8,8 +8,8 @@ version='@VERSION@'
 sums='@SUMS@'
 
 main() {
-    base=${POCKETLINK_BASE:-https://github.com/Ifitpossible/pocketlink/releases/download/$version}
-    cache=${POCKETLINK_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/pocketlink}
+    base=${DOORLET_BASE:-https://github.com/Ifitpossible/doorlet/releases/download/$version}
+    cache=${DOORLET_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/doorlet}
 
     case $(uname -s) in
         Linux) os=linux ;;
@@ -23,7 +23,7 @@ main() {
         i386 | i686) arch=386 ;;
         *) stop "this processor is not supported: $(uname -m)" ;;
     esac
-    name=pocketlink-$os-$arch
+    name=doorlet-$os-$arch
 
     want=$(echo "$sums" | awk -v name="$name" '$2 == name { print $1 }')
     [ ${#want} -eq 64 ] || stop "no checksum for $name"
@@ -40,7 +40,7 @@ main() {
 
     program=$cache/$name
     if [ ! -f "$program" ] || [ "$(sum "$program")" != "$want" ]; then
-        echo "Downloading pocketlink $version from $base ..."
+        echo "Downloading doorlet $version from $base ..."
         new=$(mktemp "$cache/new.XXXXXX")
         trap 'rm -f "$new"' EXIT
         trap 'exit 1' HUP INT TERM
@@ -50,7 +50,7 @@ main() {
         mv -f "$new" "$program"
         trap - EXIT HUP INT TERM
     fi
-    export POCKETLINK_CACHE="$cache"
+    export DOORLET_CACHE="$cache"
     umask "$mask" # For the files that commands make.
     case ${1-} in
         pair | call | moved | forget) ;; # These read what is piped to them.
@@ -61,7 +61,7 @@ main() {
 }
 
 stop() {
-    echo "pocketlink: $1" >&2
+    echo "doorlet: $1" >&2
     exit 1
 }
 

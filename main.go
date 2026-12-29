@@ -1,4 +1,4 @@
-// Pocketlink lets a paired AI work on this computer for a short time: it runs
+// Doorlet lets a paired AI work on this computer for a short time: it runs
 // commands with the rights of whoever started it, or only reads one folder.
 package main
 
@@ -323,11 +323,11 @@ func run() error {
 	flag.StringVar(&chosen.via, "via", viaPinggy, "who carries the traffic: "+viaPinggy+", "+viaCloudflare+" (may download cloudflared)\nor "+viaNothing+" (stay on this computer, for testing)")
 	version := flag.Bool("version", false, "show the version")
 	flag.Usage = func() {
-		fmt.Fprint(os.Stderr, "Let an AI work on this computer:  pocketlink [options] [FOLDER]\n"+
-			"Where the AI is:                  pocketlink pair URL          (reads the code from standard input)\n"+
-			"                                  pocketlink call TOOL [TEXT]  (- reads the text from standard input)\n"+
-			"                                  pocketlink moved URL         (when the address is new)\n"+
-			"                                  pocketlink forget\n\n")
+		fmt.Fprint(os.Stderr, "Let an AI work on this computer:  doorlet [options] [FOLDER]\n"+
+			"Where the AI is:                  doorlet pair URL          (reads the code from standard input)\n"+
+			"                                  doorlet call TOOL [TEXT]  (- reads the text from standard input)\n"+
+			"                                  doorlet moved URL         (when the address is new)\n"+
+			"                                  doorlet forget\n\n")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -335,7 +335,7 @@ func run() error {
 	folder := "."
 	switch {
 	case *version:
-		fmt.Println("pocketlink", appVersion)
+		fmt.Println("doorlet", appVersion)
 		return nil
 	case len(args) == 1 && args[0] == "forget":
 		return forget()
@@ -359,7 +359,7 @@ func run() error {
 
 func main() {
 	if err := run(); err != nil {
-		fmt.Fprintln(os.Stderr, "pocketlink:", clean(err.Error()))
+		fmt.Fprintln(os.Stderr, "doorlet:", clean(err.Error()))
 		os.Exit(1)
 	}
 }

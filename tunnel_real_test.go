@@ -101,8 +101,8 @@ func waitForName(t *testing.T, name string) {
 // These go through the real network, from here to outside and back. Run them
 // by hand or in CI: go test -tags tunnel -run TestRealTunnel -v .
 func TestRealTunnel(t *testing.T) {
-	t.Setenv("POCKETLINK_CACHE", filepath.Join(t.TempDir(), "cache"))
-	t.Setenv("POCKETLINK_SESSION", filepath.Join(t.TempDir(), "session.json"))
+	t.Setenv("DOORLET_CACHE", filepath.Join(t.TempDir(), "cache"))
+	t.Setenv("DOORLET_SESSION", filepath.Join(t.TempDir(), "session.json"))
 	for name, open := range map[string]func(context.Context, string) (*Tunnel, error){
 		"pinggy": openPinggy,
 		"cloudflare": func(ctx context.Context, address string) (*Tunnel, error) {
@@ -217,7 +217,7 @@ func TestRealReopen(t *testing.T) {
 	}
 	browser := "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36"
 	first := <-opened
-	if page := ask(first.URL, "", browser, noWarning); !strings.HasPrefix(page, "pocketlink:") {
+	if page := ask(first.URL, "", browser, noWarning); !strings.HasPrefix(page, "doorlet:") {
 		t.Errorf("%.80q", page)
 	}
 	file := ask(first.URL+"/pair", `{"code":"`+gate.Code+`","number":"123456"}`, browser, noWarning, "Accept: text/plain")
