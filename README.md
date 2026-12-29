@@ -36,7 +36,7 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 | | Tested on 2026-12-29 |
 |---|---|
 | ChatGPT, ordinary chat (GPT-6.2 Sol) | Works |
-| Claude, in the cloud | Works. If its environment limits the network, add `*.free.pinggy.net` to the allowed domains |
+| Claude, ordinary chat | Works. Its settings must allow `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers |
 | Gemini, task mode | Pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
 | Gemini, ordinary chat | Does not work: it has no tool to run commands or open an address |
 
