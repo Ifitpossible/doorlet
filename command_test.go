@@ -194,6 +194,12 @@ func TestHalfCharacters(t *testing.T) {
 	if got := c.unread(false) + "|" + c.unread(true); got == "|" {
 		t.Error("the last bytes were lost")
 	}
+	if runtime.GOOS == "windows" && localText("\xa4\xa4") == "中" { // Only where Big5 is the older encoding.
+		_, _ = c.Write([]byte("\xa4\xa4\xa4\xe5")) // Ends like the start of a UTF-8 character.
+		if got := c.unread(false); got != "中文" {
+			t.Errorf("Big5: %q", got)
+		}
+	}
 	_, _ = c.Write([]byte(strings.Repeat("好", maxOutput/3+10)))
 	if got := c.unread(true); strings.Trim(strings.TrimPrefix(got, "[earlier output was dropped]\n"), "好") != "" {
 		t.Error("cut inside a character")

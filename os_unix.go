@@ -77,7 +77,10 @@ func startGroup(command *exec.Cmd, attributes *syscall.SysProcAttr) (func() bool
 	attributes.Setsid = true
 	command.SysProcAttr = attributes
 	command.Cancel = func() error { return endGroup(command) }
-	return func() bool { return endSession(command.Process.Pid, 50) }, command.Start()
+	return func() bool {
+		_ = syscall.Kill(-command.Process.Pid, syscall.SIGKILL) // Enough for most, and works without /proc.
+		return endSession(command.Process.Pid, 50)
+	}, command.Start()
 }
 
 func shellName() string { return filepath.Base(lookShell("bash", "sh")) }

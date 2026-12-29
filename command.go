@@ -83,7 +83,9 @@ func (c *command) unread(ended bool) string {
 	whole := len(c.output)
 	for back := 1; !ended && back < utf8.UTFMax && back <= len(c.output); back++ {
 		if at := len(c.output) - back; utf8.RuneStart(c.output[at]) {
-			if !utf8.FullRune(c.output[at:]) {
+			// In a line of an older encoding, these bytes mean something else.
+			line := c.output[bytes.LastIndexByte(c.output[:at], '\n')+1 : at]
+			if !utf8.FullRune(c.output[at:]) && utf8.Valid(line) {
 				whole = at
 			}
 			break
@@ -125,7 +127,7 @@ func (s *Commands) start(ctx context.Context, text string) (*command, error) {
 	s.log("run #" + c.id + ": " + strings.ReplaceAll(clean(strings.TrimSpace(text)), "\n", "\n            "))
 	refuse := func(why string) (*command, error) {
 		stop()
-		c.result = "not run"
+		c.result, c.gone = "not run", true
 		close(c.done)
 		s.forget(c)
 		go s.log("    #" + c.id + ": not run: " + clean(why))
