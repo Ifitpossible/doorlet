@@ -7,6 +7,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -80,23 +82,39 @@ func TestPinnedPinggy(t *testing.T) {
 
 // waitForName asks Cloudflare whether a new name exists yet. Asking this
 // computer too early would make it remember for minutes that there is none.
-func waitForName(t *testing.T, name string) {
+// It returns errNoName only if Cloudflare's last answer was that there is no
+// such name. If nobody answered, the test goes on and fails.
+func waitForName(t *testing.T, name string) error {
+	const noSuchName = 3
+	var last error
 	for range 40 {
+		last = nil
 		request, _ := http.NewRequest("GET", "https://cloudflare-dns.com/dns-query?type=A&name="+name, nil)
 		request.Header.Set("Accept", "application/dns-json")
 		if reply, err := http.DefaultClient.Do(request); err == nil {
-			var found struct{ Answer []any }
+			var found struct {
+				Status int
+				Answer []any
+			}
 			err = json.NewDecoder(reply.Body).Decode(&found)
 			reply.Body.Close()
 			if err == nil && len(found.Answer) > 0 {
 				time.Sleep(3 * time.Second)
-				return
+				return nil
+			}
+			if err == nil && found.Status == noSuchName {
+				last = errNoName
 			}
 		}
 		time.Sleep(3 * time.Second)
 	}
 	t.Log("the new name did not appear in time")
+	return last
 }
+
+// Cloudflare sometimes needs many minutes to publish a new name, also without
+// doorlet: https://github.com/cloudflare/cloudflared/issues/1835
+var errNoName = errors.New("Cloudflare has not published the new name")
 
 // These go through the real network, from here to outside and back. Run them
 // by hand or in CI: go test -tags tunnel -run TestRealTunnel -v .
@@ -111,10 +129,16 @@ func TestRealTunnel(t *testing.T) {
 				return nil, err
 			}
 			tunnel, err := openTunnel(ctx, program, address)
-			if err == nil {
-				waitForName(t, strings.TrimPrefix(tunnel.URL, "https://"))
+			if err != nil {
+				return nil, err
 			}
-			return tunnel, err
+			if err := waitForName(t, strings.TrimPrefix(tunnel.URL, "https://")); err != nil {
+				if !tunnel.Stop() {
+					t.Error("the tunnel stayed")
+				}
+				return nil, err
+			}
+			return tunnel, nil
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -125,6 +149,11 @@ func TestRealTunnel(t *testing.T) {
 				t.Fatal(err)
 			}
 			tunnel, err := open(ctx, listener.Addr().String())
+			if errors.Is(err, errNoName) {
+				listener.Close()
+				fmt.Println("\n::warning title=Not tested: " + name + "::" + err.Error())
+				t.Skip(err)
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
