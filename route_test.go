@@ -331,6 +331,37 @@ func TestWaitForName(t *testing.T) {
 	}
 }
 
+// One service cuts what is not answered in 5 seconds. A command that takes
+// longer must go on, and its output must not get lost.
+func TestQuickAnswers(t *testing.T) {
+	s, _ := testCommands(t)
+	gate := newGate(time.Hour, time.Now)
+	server := httptest.NewServer(newHandler(s.service(), gate, func(string) {}))
+	defer server.Close()
+	token := gate.Pair(gate.Code, "123456")
+	gate.Approve("123456")
+	ask := func(tool, body string) (string, time.Duration) {
+		request, _ := http.NewRequest("POST", server.URL+"/tool/"+tool, strings.NewReader(body))
+		request.Host = "0123456789abcdef-192-0-2-1.serveousercontent.com"
+		request.Header.Set("Authorization", "Bearer "+token)
+		start := time.Now()
+		reply, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer reply.Body.Close()
+		text, _ := io.ReadAll(reply.Body)
+		return string(text), time.Since(start)
+	}
+	text, took := ask("run_command", "echo first; sleep 5; echo second")
+	if !strings.Contains(text, "first") || !strings.Contains(text, "still running") || took > 4500*time.Millisecond {
+		t.Errorf("after %s: %s", took, text)
+	}
+	if text, took = ask("command_output", "1"); !strings.Contains(text, "second") || !strings.Contains(text, "exit code 0") || took > 4500*time.Millisecond {
+		t.Errorf("after %s: %s", took, text)
+	}
+}
+
 // Every service gets its own header, and the file for curl has them all.
 func TestWarningPages(t *testing.T) {
 	examples := map[string]string{

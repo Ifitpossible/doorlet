@@ -66,7 +66,7 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 
 Checked by a program, from the download to the end of a session: Windows Server 2022 and 2025, Windows 11 on ARM, macOS 15 and 26, Ubuntu 22.04 and 24.04. The same without the tunnel: 17 more Linux versions in containers, from CentOS 7 and Alpine to Ubuntu 26.04. Used by people so far: Windows 11 only.
 
-It does not work on phones and tablets, in WSL 1, on networks that only let you out through a web proxy, and where only signed or approved programs may run.
+It does not work on phones and tablets, in WSL 1, on networks that only let you out through a web proxy or that block all these [services](#tunnel-services), and where only signed or approved programs may run.
 
 ### Options
 
@@ -74,7 +74,7 @@ It does not work on phones and tablets, in WSL 1, on networks that only let you 
 |---|---|
 | `--read-only` | The AI can only read this folder, and cannot run commands |
 | `--minutes 30` | How long the connection may last after pairing; 60 if not given |
-| `--via cloudflare` | Use Cloudflare's tunnel instead. **Better not at the moment** (2026-12-30): a new address may need many minutes until it works, so the code may run out first. [Cloudflare knows and is working on it](https://github.com/cloudflare/cloudflared/issues/1835). If `cloudflared` is missing, it is downloaded (about 50 MB) after you agree |
+| `--via tunnl` | Use only this [tunnel service](#tunnel-services). Without `--via`, doorlet takes the first one that works |
 | `FOLDER` | Comes last; the current folder if not given |
 
 With options:
@@ -89,14 +89,31 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 **You would rather not run a script from the internet?** Fair enough. Download the program for your system and `SHA256SUMS` from [Releases](https://github.com/Ifitpossible/doorlet/releases), compare the checksum, and run it. You can also verify where it was built, or build it yourself: see below.
 
+### Tunnel services
+
+A tunnel service gives your computer a public address for a while, so that the AI can reach it. None of these needs an account or an installation. **doorlet tries the first four in this order**, and the screen shows which one carries the traffic. If a tunnel breaks, it first tries the same service again for a minute, then the others.
+
+| `--via` | Service | Port | Good to know |
+|---|---|---|---|
+| `pinggy` | [pinggy.io](https://pinggy.io/) | 443 | New address after 60 minutes |
+| `tunnl` | [tunnl.gg](https://tunnl.gg/) | 22 | Up to 24 hours, or 2 hours without traffic |
+| `localhost.run` | [localhost.run](https://localhost.run/) | 22 | May change the address during the session |
+| `serveo` | [serveo.net](https://serveo.net/) | 443 | New address **every 10 minutes** |
+| `srv.us` | [srv.us](https://srv.us/) | 22 | Only if you ask for it: it does not publish the key that proves its identity |
+| `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | Only if you ask for it: it downloads `cloudflared` (about 50 MB) after you agree. At the moment (2026-12-30) you may wait 10 minutes until a new address works ([Cloudflare is working on it](https://github.com/cloudflare/cloudflared/issues/1835)); the code appears after that |
+
+An AI that may only open certain sites must be allowed to reach the one in use: `*.free.pinggy.net`, `*.tunnl.gg`, `*.lhr.life` or `*.serveousercontent.com`.
+
+Not included: localtunnel, because the way from your computer to its server is not encrypted, and tunnelmole, because it needs its own protocol on an unusual port.
+
 ## What it does on your computer
 
 | | |
 |---|---|
-| Connects to | `github.com` (only to download) and the tunnel service: `free.pinggy.io` on port 443, or with `--via cloudflare` `api.trycloudflare.com` and Cloudflare on port 7844. doorlet itself has no telemetry |
+| Connects to | `github.com` (only to download), one [tunnel service](#tunnel-services) and, once, its own new public address, to see whether it works. doorlet itself has no telemetry |
 | Writes | `doorlet` (and `cloudflared`) in its cache folder. Beyond that, only the AI's commands change files |
 | Runs | The commands that the AI asks for: in the built-in PowerShell 5.1 on Windows, in `bash` (or else `sh`) on macOS and Linux |
-| Never | Starts with the computer, asks for administrator rights, updates itself, or switches to another tunnel service by itself |
+| Never | Starts with the computer, asks for administrator rights or updates itself |
 
 The cache folder is `~/.cache/doorlet` (or under `XDG_CACHE_HOME`), and `%LOCALAPPDATA%\doorlet` on Windows. Delete it and doorlet is gone.
 
@@ -124,7 +141,7 @@ rm -r ~/.cache/doorlet
 - Gate one: a random code of about 137 bits. It works once and expires after 5 minutes.
 - Gate two: a 6-digit number that the AI makes and you type. The computer never shows that number, nor any text from the other side before you typed it, so somebody who photographed your code cannot use the screen to trick you. Three wrong numbers end the session.
 - It disconnects when the time is up or when nobody can type on the computer. Time during which the computer sleeps counts too.
-- If the tunnel breaks, a new one opens and the screen shows the new address. An AI that is already paired goes on there without pairing again. If that fails for 3 minutes, the session ends.
+- If the tunnel breaks, a new one opens and the screen shows the new address, and who carries the traffic now. An AI that is already paired goes on there without pairing again. If that fails for 3 minutes, the session ends.
 
 **What a paired AI can do**
 
@@ -137,13 +154,13 @@ rm -r ~/.cache/doorlet
 
 **Which programs run**
 
-- The launcher carries a version and its checksums, and runs only that version. The version and checksums of `cloudflared` and the host key of pinggy.io are fixed in the program.
+- The launcher carries a version and its checksums, and runs only that version. The version and checksums of `cloudflared` and the host keys of the other tunnel services are fixed in the program.
 - A `cloudflared` that you installed yourself is used as it is, without a check.
 - Besides the Go standard library, it uses only `golang.org/x/crypto` and `golang.org/x/sys`, both maintained by the Go team.
 
 ## What it cannot protect you from
 
-- **The tunnel service can see the traffic, and could misuse the connection.** HTTPS ends at pinggy.io or Cloudflare, so they could technically take the token, and by default that means running commands. If a computer must not depend on them, do not use doorlet there.
+- **The tunnel service can see the traffic, and could misuse the connection.** HTTPS ends at the service in use, so it could technically take the token, and by default that means running commands. To trust one service only, name it with `--via`. If a computer must not depend on any of them, do not use doorlet there.
 - **What the AI reads may mislead it.** Text hidden in a log, a web page or source code may make it run commands that you did not ask for. Watch the screen, and press `Ctrl+C` if something looks wrong.
 - **What the AI reads becomes part of the chat**, and is kept by that AI service.
 - **A break-in at the publisher's GitHub account.** The launcher, the checksums and the programs all come from there.
@@ -152,8 +169,8 @@ rm -r ~/.cache/doorlet
 - The programs are not signed for Windows or macOS, so the system may warn you.
 - If doorlet is killed by force on macOS or Linux (`kill -9`), running commands may stay. Windows ends them.
 - Whoever knows the address can send many requests and slow the connection down.
-- The address from pinggy.io contains your **public IP address**, visible to everyone who gets it.
-- Anonymous tunnels come without any promise. The free ones of pinggy.io last 60 minutes at most; then you get a new address. If the service gave the old address to somebody else while the AI still sends requests there, that person would get the token, but would also need the new address to use it. The terms of [Pinggy](https://pinggy.io/terms_of_service/) or [Cloudflare](https://www.cloudflare.com/website-terms/) apply.
+- An address from pinggy.io or serveo.net contains your **public IP address**, visible to everyone who gets it.
+- Anonymous tunnels come without any promise. They end after a while, and then you get a new address. If the service gave the old address to somebody else while the AI still sends requests there, that person would get the token, but would also need the new address to use it. The terms of the service apply.
 
 ## On the AI's side
 

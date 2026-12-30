@@ -201,7 +201,7 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 				send(w, http.StatusTooManyRequests, nil)
 				return
 			}
-			ctx, cancel := context.WithTimeout(r.Context(), callLasts)
+			ctx, cancel := context.WithTimeout(r.Context(), answerWithin("https://"+r.Host))
 			defer cancel()
 			next(w, r, ctx)
 		}

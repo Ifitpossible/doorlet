@@ -40,6 +40,7 @@ type sshService struct {
 	moves  bool   // It may announce a new address while the tunnel is open.
 	note   string // What the person should know.
 	extra  bool   // Only used when asked for by name.
+	quick  bool   // It gives up when there is no answer after 5 seconds.
 }
 
 // In the order in which they are tried. The first and the last use port 443,
@@ -69,6 +70,7 @@ var sshServices = []sshService{
 		url:    regexp.MustCompile(`https://[a-z0-9-]+\.serveousercontent\.com`),
 		header: "serveo-skip-browser-warning: true",
 		note:   "It ends every 10 minutes, and then the address changes.",
+		quick:  true,
 	},
 	{
 		name: "srv.us", by: "srv.us", server: "srv.us:22", user: "doorlet", port: 1,
@@ -99,6 +101,17 @@ func skipWarnings() string {
 		}
 	}
 	return all.String()
+}
+
+// answerWithin is how long an AI at this address may wait for an answer. A
+// command that needs longer goes on, and the AI asks again.
+func answerWithin(url string) time.Duration {
+	for _, service := range sshServices {
+		if service.quick && service.url.MatchString(url) {
+			return 4 * time.Second
+		}
+	}
+	return callLasts
 }
 
 // Some services want a key. This one lives only as long as the program: the

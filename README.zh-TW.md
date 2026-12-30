@@ -66,7 +66,7 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 
 由程式自動從下載測到斷線：Windows Server 2022 與 2025、ARM 版 Windows 11、macOS 15 與 26、Ubuntu 22.04 與 24.04。另外在容器裡測過 17 種 Linux 版本（從 CentOS 7、Alpine 到 Ubuntu 26.04），但沒有經過通道。目前真人只在 Windows 11 上用過。
 
-不能用的情況：手機和平板、WSL 1、只能經由代理伺服器（proxy）上網的網路，以及只准執行已簽章或已核准程式的電腦。
+不能用的情況：手機和平板、WSL 1、只能經由代理伺服器（proxy）上網的網路、[通道服務](#通道服務)全被擋住的網路，以及只准執行已簽章或已核准程式的電腦。
 
 ### 選項
 
@@ -74,7 +74,7 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 |---|---|
 | `--read-only` | AI 只能讀取這個資料夾，不能執行指令 |
 | `--minutes 30` | 配對後多久結束，預設 60 |
-| `--via cloudflare` | 改用 Cloudflare 的通道。**目前（2026-12-30）先不要用**：新網址可能要等很多分鐘才會通，配對碼可能會先過期。[Cloudflare 已知道並在處理](https://github.com/cloudflare/cloudflared/issues/1835)。沒有 `cloudflared` 時，你同意後才下載（約 50 MB） |
+| `--via tunnl` | 只用這一個[通道服務](#通道服務)。不寫 `--via` 時，doorlet 會用第一個能用的 |
 | `資料夾` | 放在最後，不寫就是目前的資料夾 |
 
 要加選項時：
@@ -89,14 +89,31 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 **不想直接執行網路上的指令檔？** 這很合理。從 [Releases](https://github.com/Ifitpossible/doorlet/releases) 下載對應的執行檔與 `SHA256SUMS`，比對後直接執行，或用下方方法驗證來源、自行編譯。
 
+### 通道服務
+
+通道服務會暫時給你的電腦一個公開網址，AI 才連得到。下面這些都不用帳號，也不用安裝。**doorlet 會依序試前四個**，畫面會顯示現在用的是哪一個。通道中斷時，先花一分鐘重試同一個，再換別的。
+
+| `--via` | 服務 | 連接埠 | 要知道的事 |
+|---|---|---|---|
+| `pinggy` | [pinggy.io](https://pinggy.io/) | 443 | 60 分鐘後換網址 |
+| `tunnl` | [tunnl.gg](https://tunnl.gg/) | 22 | 最長 24 小時；2 小時沒有流量也會斷 |
+| `localhost.run` | [localhost.run](https://localhost.run/) | 22 | 使用中可能會換網址 |
+| `serveo` | [serveo.net](https://serveo.net/) | 443 | **每 10 分鐘**換一次網址 |
+| `srv.us` | [srv.us](https://srv.us/) | 22 | 指定時才會用：它沒有公布用來證明身分的金鑰 |
+| `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | 指定時才會用：你同意後才下載 `cloudflared`（約 50 MB）。目前（2026-12-30）新網址可能要等 10 分鐘才會通（[Cloudflare 正在處理](https://github.com/cloudflare/cloudflared/issues/1835)），通了才會顯示配對碼 |
+
+如果你的 AI 只能連到指定的網站，要允許正在使用的那一個：`*.free.pinggy.net`、`*.tunnl.gg`、`*.lhr.life` 或 `*.serveousercontent.com`。
+
+沒有加入的：localtunnel，因為從你的電腦到它伺服器的那一段沒有加密；tunnelmole，因為它要用自己的通訊方式和少見的連接埠。
+
 ## 它會在你的電腦上做什麼
 
 | | |
 |---|---|
-| 連線到 | `github.com`（只在下載時）與通道服務：預設是 `free.pinggy.io` 的 443 連接埠；選 `--via cloudflare` 時是 `api.trycloudflare.com` 與 Cloudflare 的 7844 連接埠。doorlet 本身沒有遙測 |
+| 連線到 | `github.com`（只在下載時）、一個[通道服務](#通道服務)，以及自己的新網址（連一次，確認能不能用）。doorlet 本身沒有遙測 |
 | 寫入 | 快取資料夾裡的 `doorlet`（與 `cloudflared`）。除此之外，只有 AI 的指令會改動檔案 |
 | 執行 | AI 要求的指令。Windows 用內建的 PowerShell 5.1，macOS 與 Linux 用 `bash`（沒有就用 `sh`） |
-| 不會 | 開機自動啟動、自行要求管理員權限、自動更新、自動換一家通道服務 |
+| 不會 | 開機自動啟動、自行要求管理員權限、自動更新 |
 
 快取資料夾是 `~/.cache/doorlet`（有設定 `XDG_CACHE_HOME` 則依其位置），Windows 是 `%LOCALAPPDATA%\doorlet`。刪掉它就完全移除。
 
@@ -123,7 +140,7 @@ rm -r ~/.cache/doorlet
 - 程式只監聽 `127.0.0.1`，但通道會讓它**可從網際網路連到**，所以真正的防線是下面兩關。
 - 第一關：隨機配對碼，約 137 位元，限用一次、5 分鐘失效。
 - 第二關：AI 產生的 6 位數，由你輸入。電腦畫面不會顯示這個數字，在你輸入之前也不會顯示對方送來的任何文字，所以偷拍到配對碼的人無法藉由畫面騙你同意。輸錯 3 次就結束。
-- 時間到或沒人能操作時，會自動斷線並結束。通道中斷時會自動重開，畫面顯示新網址；已配對的 AI 拿到新網址就能繼續，不用重新配對。3 分鐘內開不起來就結束。電腦睡眠的時間也計入。
+- 時間到或沒人能操作時，會自動斷線並結束。通道中斷時會自動重開，畫面顯示新網址和現在用的通道服務；已配對的 AI 拿到新網址就能繼續，不用重新配對。3 分鐘內開不起來就結束。電腦睡眠的時間也計入。
 
 **配對後能做什麼**
 
@@ -136,13 +153,13 @@ rm -r ~/.cache/doorlet
 
 **執行的程式**
 
-- 啟動指令檔內含版本與校驗碼，只會執行那個版本。`cloudflared` 的版本、校驗碼與 pinggy.io 的主機金鑰都寫死在程式裡。
+- 啟動指令檔內含版本與校驗碼，只會執行那個版本。`cloudflared` 的版本、校驗碼與其他通道服務的主機金鑰都寫死在程式裡。
 - 已安裝的 `cloudflared` 會直接使用，不另外檢查。
 - 除了 Go 標準函式庫，只用 Go 團隊維護的 `golang.org/x/crypto` 與 `golang.org/x/sys`。
 
 ## 不能防範的事
 
-- **通道服務看得到內容，也有能力冒用連線。** HTTPS 在 pinggy.io 或 Cloudflare 那裡解密，所以他們技術上拿得到 token，在預設模式下等於能執行指令。不能信任他們的電腦，請不要使用。
+- **通道服務看得到內容，也有能力冒用連線。** HTTPS 在使用中的通道服務那裡解密，所以它技術上拿得到 token，在預設模式下等於能執行指令。只想信任其中一家時，用 `--via` 指定。完全不能依賴這些服務的電腦，請不要使用。
 - **AI 讀到的東西可能誘導它。** 記錄檔、網頁或程式碼裡藏的文字，可能讓 AI 執行你沒要求的指令。請看著畫面，不對勁就按 `Ctrl+C`。
 - **AI 讀到的內容會進入對話紀錄**，由該 AI 服務保存。
 - **發布者的 GitHub 帳號被入侵。** 指令檔、校驗碼與執行檔都來自同一處。
@@ -151,8 +168,8 @@ rm -r ~/.cache/doorlet
 - 執行檔沒有 Windows 或 Apple 的開發者簽章，系統可能警告。
 - 在 macOS 與 Linux 上強制終止 doorlet（`kill -9`）時，執行中的指令可能留下。Windows 會自動結束。
 - 知道網址的人可以大量送出請求，讓連線變慢。
-- pinggy.io 給的網址裡含有你的**對外 IP**，拿到網址的人看得到。
-- 匿名通道沒有可用性保證；pinggy.io 免費版每 60 分鐘會換一次網址。如果服務把舊網址給了別人，而 AI 還在對它送請求，那個人會拿到 token，但還要知道新網址才能用。使用時受 [Pinggy](https://pinggy.io/terms_of_service/) 或 [Cloudflare](https://www.cloudflare.com/website-terms/) 的條款約束。
+- pinggy.io 和 serveo.net 給的網址裡含有你的**對外 IP**，拿到網址的人看得到。
+- 匿名通道沒有可用性保證，一段時間後會結束並換一個網址。如果服務把舊網址給了別人，而 AI 還在對它送請求，那個人會拿到 token，但還要知道新網址才能用。使用時受該服務的條款約束。
 
 ## AI 端
 

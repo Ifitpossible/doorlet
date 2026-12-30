@@ -114,7 +114,8 @@ func visit(t *testing.T, open func(context.Context, string) (*Tunnel, error), ho
 	folder, _ := testFolder(t)
 	service, gate := folder.service(func(string) {}), newGate(time.Hour, time.Now)
 	service.tools = append(service.tools, tool{name: "slow", run: func(ctx context.Context, _ string) (string, error) {
-		time.Sleep(callLasts - 2*time.Second)
+		end, _ := ctx.Deadline() // The longest that doorlet lets an AI wait.
+		time.Sleep(time.Until(end) - time.Second)
 		return "slow but here", nil
 	}})
 	door.open(newHandler(service, gate, func(string) {}))

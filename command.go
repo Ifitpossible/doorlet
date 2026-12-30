@@ -238,6 +238,9 @@ func (s *Commands) list() string {
 
 // report waits a little for the end, then returns the new output.
 func (s *Commands) report(ctx context.Context, c *command, patience time.Duration) (string, error) {
+	if end, ok := ctx.Deadline(); ok {
+		patience = min(patience, time.Until(end)-time.Second)
+	}
 	select {
 	case <-ctx.Done():
 		return "", ctx.Err() // Nobody is listening, so keep the output for later.
