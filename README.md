@@ -74,7 +74,7 @@ It does not work on phones and tablets, in WSL 1, on networks that only let you 
 |---|---|
 | `--read-only` | The AI can only read this folder, and cannot run commands |
 | `--minutes 30` | How long the connection may last after pairing; 60 if not given |
-| `--via cloudflare` | Use Cloudflare's tunnel instead. **Better not at the moment** (2026-12-30): a new address may need many minutes until it works, so the code runs out first. [Cloudflare knows and is working on it](https://github.com/cloudflare/cloudflared/issues/1835). If `cloudflared` is missing, it is downloaded (about 50 MB) after you agree |
+| `--via cloudflare` | Use Cloudflare's tunnel instead. **Better not at the moment** (2026-12-30): a new address may need many minutes until it works, so the code may run out first. [Cloudflare knows and is working on it](https://github.com/cloudflare/cloudflared/issues/1835). If `cloudflared` is missing, it is downloaded (about 50 MB) after you agree |
 | `FOLDER` | Comes last; the current folder if not given |
 
 With options:

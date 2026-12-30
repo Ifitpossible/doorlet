@@ -74,7 +74,7 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 |---|---|
 | `--read-only` | AI 只能讀取這個資料夾，不能執行指令 |
 | `--minutes 30` | 配對後多久結束，預設 60 |
-| `--via cloudflare` | 改用 Cloudflare 的通道。**目前（2026-12-30）先不要用**：新網址可能要等很多分鐘才會通，配對碼會先過期。[Cloudflare 已知道並在處理](https://github.com/cloudflare/cloudflared/issues/1835)。沒有 `cloudflared` 時，你同意後才下載（約 50 MB） |
+| `--via cloudflare` | 改用 Cloudflare 的通道。**目前（2026-12-30）先不要用**：新網址可能要等很多分鐘才會通，配對碼可能會先過期。[Cloudflare 已知道並在處理](https://github.com/cloudflare/cloudflared/issues/1835)。沒有 `cloudflared` 時，你同意後才下載（約 50 MB） |
 | `資料夾` | 放在最後，不寫就是目前的資料夾 |
 
 要加選項時：

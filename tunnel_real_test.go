@@ -83,7 +83,8 @@ func TestPinnedPinggy(t *testing.T) {
 // waitForName asks Cloudflare whether a new name exists yet. Asking this
 // computer too early would make it remember for minutes that there is none.
 // It returns errNoName only if Cloudflare's last answer was that there is no
-// such name. If nobody answered, the test goes on and fails.
+// such name. After any other answer, or none, the test goes on: it then passes
+// only if the address works.
 func waitForName(t *testing.T, name string) error {
 	const noSuchName = 3
 	var last error
@@ -133,6 +134,11 @@ func TestRealTunnel(t *testing.T) {
 				return nil, err
 			}
 			if err := waitForName(t, strings.TrimPrefix(tunnel.URL, "https://")); err != nil {
+				select {
+				case <-tunnel.Closed:
+					return nil, errors.New("cloudflared ended by itself")
+				default:
+				}
 				if !tunnel.Stop() {
 					t.Error("the tunnel stayed")
 				}
