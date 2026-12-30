@@ -84,8 +84,16 @@ your AI (signed in, on your side) → tunnel service → doorlet (computer that 
 | Your AI | What to do instead |
 |---|---|
 | Can run commands and reach the internet, but has no `curl` | Send [the same requests](#requests-without-curl) with Python, Node, `wget` or PowerShell; all four were tested through a tunnel |
-| Cannot run commands, but lets you add an MCP connector of your own | It can use `URL/mcp`. But you must pair first and put the token into the connector, each time again, so this is not convenient yet |
+| Cannot run commands, but lets you add an MCP connector of your own | [Add the `MCP` address on the screen as a connector](#with-an-mcp-connector), without sign-in |
 | Can only chat, also without signing in | No doorlet: you carry the text. Paste the AI's commands into the terminal, and give it the output, as text or as a photo. Slower, but any AI will do |
+
+#### With an MCP connector
+
+1. In the settings of your AI, add a connector of your own. Put in the `MCP` address from the screen and choose "no sign-in".
+2. In a new chat with this connector, say what you need help with and give the AI the `CODE`. It tells you the 6-digit number; type it on the computer, as always.
+3. **Remove the connector afterwards.** The address works only for this session, and later it may belong to somebody else.
+
+The address is new each time, so you must do this each time. The code works for 5 minutes only: open the settings of your AI before you start doorlet. If the address changes in between, add the new one; you need no new code.
 
 Do not let an AI put the code or a command into a web address: addresses stay in logs, and opening one again may run the command twice.
 
@@ -245,7 +253,7 @@ doorlet forget                  # deletes the token
 
 With `--read-only`, the tools are `list_files`, `read_file` and `search_text`.
 
-`/mcp` is an MCP endpoint (Streamable HTTP, JSON replies only, no SSE) that takes the same Bearer token.
+`/mcp` is an MCP endpoint (Streamable HTTP, JSON replies only, no SSE). It takes the same Bearer token. Without that header, the client calls the tool `pair` with the code, and gives the `session` that it gets to every other tool. Before that, anybody can see the names of the tools, but nothing about the computer.
 
 ### Requests without curl
 

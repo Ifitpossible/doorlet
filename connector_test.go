@@ -33,6 +33,10 @@ func arguments(t *testing.T, name string, given map[string]string) string {
 }
 
 func TestConnectorSaysNothingAboutThisComputer(t *testing.T) {
+	shared, _ := testFolder(t)
+	if seen := ask(t, newHandler(shared.service(func(string) {}), newGate(time.Hour, time.Now), func(string) {}), "tools/list", `{}`); strings.Contains(seen, t.Name()) || !strings.Contains(shared.root.Name(), t.Name()) || !strings.Contains(seen, "read_file") {
+		t.Error(seen)
+	}
 	folder := t.TempDir()
 	commands := newCommands(folder, func(string) {})
 	defer commands.Stop()
@@ -48,7 +52,7 @@ func TestConnectorSaysNothingAboutThisComputer(t *testing.T) {
 	host, _ := os.Hostname()
 	quoted, _ := json.Marshal(folder)
 	for _, secret := range []string{folder, strings.Trim(string(quoted), `"`), host, userName(), systemName(), strings.Fields(systemName())[0], shellName(), service.about} {
-		if secret != "" && strings.Contains(strings.ToLower(seen), strings.ToLower(secret)) {
+		if secret != "" && regexp.MustCompile(`(?i)(^|\W)`+regexp.QuoteMeta(secret)+`(\W|$)`).MatchString(seen) { // Not the "sh" in "shell".
 			t.Errorf("a stranger learns %q", secret)
 		}
 	}
@@ -113,10 +117,13 @@ func TestConnector(t *testing.T) {
 		t.Errorf("%s, ran %q", got, ran)
 	}
 	for _, wrong := range []string{`{"name":"work","arguments":{"session":"` + session[1] + `"}}`, `{"name":"work","arguments":{"what":"a","x":"b","session":"` + session[1] + `"}}`,
-		`{"name":"work","arguments":5}`, `{"name":"pair"}`, `{"name":"nothing","arguments":{"session":"` + session[1] + `"}}`} {
-		if got := ask(t, chat, "tools/call", wrong); !strings.Contains(got, `"code":-32602`) || len(ran) != 1 {
+		`{"name":"work","arguments":5}`, `{"name":"pair"}`, `{"name":"work","arguments":{"what":"echo ` + session[1] + `","session":"` + session[1] + `"}}`} {
+		if got := ask(t, chat, "tools/call", wrong); !strings.Contains(got, `"isError":true`) || !strings.Contains(got, "Invalid arguments") && !strings.Contains(got, "Not done") || len(ran) != 1 {
 			t.Errorf("%s: %s", wrong, got)
 		}
+	}
+	if got := call("nothing", map[string]string{"session": session[1]}); !strings.Contains(got, `"code":-32602`) {
+		t.Error(got)
 	}
 	if strings.Contains(screen, number[1]) || strings.Contains(screen, session[1]) {
 		t.Errorf("the screen shows %q", screen)
@@ -146,7 +153,11 @@ func TestConnectorPlaces(t *testing.T) {
 		go func() { done <- ask(t, chat, "tools/call", mine) }()
 	}
 	for range maxRunning {
-		<-begun
+		select {
+		case <-begun:
+		case text := <-done:
+			t.Fatalf("not started: %s", text)
+		}
 	}
 	if got := ask(t, chat, "tools/call", mine); !strings.Contains(got, "Too many requests") {
 		t.Error(got)
@@ -160,5 +171,53 @@ func TestConnectorPlaces(t *testing.T) {
 	}
 	if got := ask(t, chat, "tools/call", mine); strings.Contains(got, "isError\":true") {
 		t.Errorf("the places were not given back: %s", got)
+	}
+}
+
+func TestConnectorNumbersDiffer(t *testing.T) {
+	seen := map[string]bool{}
+	for range 5 {
+		gate := newGate(time.Hour, time.Now)
+		answer := ask(t, newHandler(Service{}, gate, func(string) {}), "tools/call", arguments(t, "pair", map[string]string{"code": gate.Code}))
+		seen[regexp.MustCompile(`\d{6}`).FindString(answer)] = true
+	}
+	if len(seen) < 4 { // Two may be the same once in 100000 runs.
+		t.Errorf("the numbers can be guessed: %v", seen)
+	}
+}
+
+func TestConnectorLimits(t *testing.T) {
+	lines, gate := 0, newGate(time.Hour, time.Now)
+	var left time.Duration
+	service := Service{tools: []tool{{name: "work", argument: "x", optional: true, run: func(ctx context.Context, _ string) (string, error) {
+		if ends, ok := ctx.Deadline(); ok {
+			left = time.Until(ends)
+		}
+		return "", nil
+	}}}}
+	chat := newHandler(service, gate, func(string) { lines++ })
+	for range 20 {
+		ask(t, chat, "tools/call", arguments(t, "pair", map[string]string{"code": "wrong"}))
+	}
+	if lines != refusalsLog {
+		t.Errorf("a stranger can write %d lines on the screen", lines)
+	}
+	token := gate.Pair(gate.Code, "123456")
+	gate.Approve("123456")
+	ask(t, chat, "tools/call", arguments(t, "work", map[string]string{"session": token}))
+	if left <= 0 || left > callLasts {
+		t.Errorf("a call may last %v", left)
+	}
+	for header, want := range map[string]int{"Basic " + token: 401, "Bearer nope": 401, "Bearer " + token: 200} {
+		w, r := httptest.NewRecorder(), httptest.NewRequest("POST", "/mcp", strings.NewReader(`{"id":1,"method":"tools/list"}`))
+		r.Header.Set("Authorization", header)
+		if chat.ServeHTTP(w, r); w.Code != want {
+			t.Errorf("%.6s: HTTP %d, want %d", header, w.Code, want)
+		}
+	}
+	w := httptest.NewRecorder()
+	chat.ServeHTTP(w, httptest.NewRequest("POST", "/mcp", strings.NewReader(`{"id":1,"method":"`+strings.Repeat("x", maxBody)+`"}`)))
+	if w.Code != 413 || !strings.Contains(w.Body.String(), "too long") {
+		t.Errorf("a long request: HTTP %d %s", w.Code, w.Body)
 	}
 }

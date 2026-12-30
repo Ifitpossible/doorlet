@@ -18,6 +18,7 @@ Only the latest version gets security fixes.
 | A paired but misled AI, with `--read-only` | Can only read the files of the shared folder that are not filtered out. Cannot write, run anything or leave the folder |
 | Other users of the same computer | Cannot read the token or swap the program (macOS and Linux; on Windows this depends on the rights of the user's profile folder) |
 | A false tunnel service | Without the host key fixed in the program there is no connection. The four services that are tried by themselves publish that key; srv.us does not. For Cloudflare, `cloudflared` checks this itself |
+| Somebody who reads the chat of an AI that uses the MCP connector | The session is in that chat, because a connector has no file to keep it in. With the address it works until the session ends, so do not share the chat before that. With `curl` the token stays in a file |
 | A tunnel service that the person does not want | With `--via NAME` no other service is used. Without it, the screen names the one in use, also after a change |
 | A malicious server, towards the AI's side | Redirects are not followed, replies are limited in size, and control characters are filtered |
 

@@ -49,7 +49,7 @@ type Service struct {
 	tools []tool
 }
 
-var errTool, errArguments = errors.New("Unknown tool"), errors.New("Invalid arguments")
+var errTool, errArguments = errors.New("Unknown tool"), errors.New("Invalid arguments. Send exactly those in the list of tools, each as a string")
 
 func (s Service) hello() string { return s.about }
 
@@ -152,7 +152,7 @@ func answer(ctx context.Context, box toolbox, request rpcRequest) object {
 		reply["result"] = object{"tools": box.list()}
 	case "tools/call":
 		text, err := box.call(ctx, request.Params.Name, request.Params.Arguments)
-		if err == errTool || err == errArguments {
+		if err == errTool {
 			return fail(-32602, err.Error())
 		}
 		if err != nil {
@@ -271,7 +271,11 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 	mcp := func(box toolbox) func(http.ResponseWriter, *http.Request, context.Context) {
 		return func(w http.ResponseWriter, r *http.Request, ctx context.Context) {
 			var request rpcRequest
-			if json.NewDecoder(r.Body).Decode(&request) != nil {
+			if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+				if _, long := errors.AsType[*http.MaxBytesError](err); long {
+					send(w, http.StatusRequestEntityTooLarge, object{"error": "The request is too long. Send less than 64 KB at once"})
+					return
+				}
 				send(w, http.StatusBadRequest, nil)
 				return
 			}

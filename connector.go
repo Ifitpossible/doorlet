@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
 )
 
 // connector is the MCP side for an AI that has no shell. Its person can only
@@ -40,7 +41,7 @@ func (c connector) list() []object {
 	list := []object{pairTool.describe()}
 	for _, t := range append([]tool{statusTool}, c.service.tools...) {
 		if t.openly != "" {
-			t.description, t.hint = t.openly, "What status says about it."
+			t.description, t.hint = t.openly, "What to run. status says for which shell."
 		}
 		shown := t.describe()
 		schema := shown["inputSchema"].(object)
@@ -66,7 +67,7 @@ func (c connector) call(ctx context.Context, name string, raw json.RawMessage) (
 	switch {
 	case !known:
 		return "", errors.New("This session is not valid here. If you have not paired yet, call pair with the code that the person gave you. " +
-			"Otherwise the time is up or they ended it; then they must start doorlet again")
+			"If you have, check that you copied all of the session. Otherwise the time is up or they ended it; then they must start doorlet again")
 	case stage != paired && name == statusTool.name:
 		return "Not yet: the person has not typed the number on that computer. Tell them the number again and wait for them.", nil
 	case stage != paired:
@@ -82,11 +83,14 @@ func (c connector) call(ctx context.Context, name string, raw json.RawMessage) (
 		for _, t := range c.service.tools {
 			text += "\n\n" + t.name + ": " + t.description + "\n" + t.argument + ": " + t.hint
 		}
-		return text, nil
+		return text + "\n\nWhen you are done, tell the person to remove this connector from your settings: later the address may belong to somebody else.", nil
 	}
 	rest, err := json.Marshal(arguments)
 	if err != nil {
 		return "", errArguments
+	}
+	if strings.Contains(string(rest), session) { // It would appear on the screen, and other programs could see it.
+		return "", errors.New("Not done: the session belongs only in the argument session, never in a command")
 	}
 	return c.service.call(ctx, name, rest)
 }

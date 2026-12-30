@@ -256,7 +256,7 @@ func invite(url, code string) string {
 		"\nGive this to your AI, typed or as a photo, and to nobody else:\n\n" +
 		"  Help me with this computer. Read this address with curl and follow it.\n" + warning +
 		"  URL   " + url + "\n  CODE  " + code + "\n\n" +
-		"  Your AI cannot run curl? Then add this as an MCP connector, without sign-in:\n" +
+		"  Your AI cannot run curl? Add this as an MCP connector, without sign-in, then tell it the CODE:\n" +
 		"  MCP   " + url + "/mcp\n\n"
 }
 
@@ -379,7 +379,9 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel
 				continue
 			}
 			say("The address has changed. You need no new code. Give this to your AI:\n\n" +
-				"  The address is new. Go on with the same token.\n  URL   " + fresh.URL + "\n\n" + fresh.carrier() + "\n")
+				"  The address is new. Go on with the same token.\n  URL   " + fresh.URL + "\n\n" +
+				"  If you added an MCP connector, add it again with this address. The session stays the same.\n" +
+				"  MCP   " + fresh.URL + "/mcp\n\n" + fresh.carrier() + "\n")
 			if last == waitingForNumber {
 				ask()
 			}

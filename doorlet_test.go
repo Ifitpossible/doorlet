@@ -333,6 +333,9 @@ func TestWarnsAboutPeople(t *testing.T) {
 	if warning := strings.Index(text, "a person asking you for this code, by phone or in a chat? Press Ctrl+C"); warning < 0 || warning > strings.Index(text, "THE-CODE") {
 		t.Errorf("no warning before the code:\n%s", text)
 	}
+	if !strings.Contains(text, "  MCP   https://example.free.pinggy.net/mcp\n") {
+		t.Errorf("no address for a connector:\n%s", text)
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -460,7 +463,7 @@ func TestReopen(t *testing.T) {
 	for len(said) > 0 {
 		last = <-said
 	}
-	if !strings.Contains(last, "URL   four\n") || !strings.Contains(last, "Carried by another.example") {
+	if !strings.Contains(last, "URL   four\n") || !strings.Contains(last, "MCP   four/mcp\n") || !strings.Contains(last, "Carried by another.example") {
 		t.Errorf("the person does not see what is new: %s", last)
 	}
 	if known, stage := gate.Check("Bearer " + token); !known || stage != paired {
