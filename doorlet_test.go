@@ -326,6 +326,36 @@ func TestWatch(t *testing.T) {
 	}
 }
 
+// A caller who claims to be support must not get in unnoticed: the screen warns
+// before it shows the code, and before the number is typed.
+func TestWarnsAboutPeople(t *testing.T) {
+	text := invite("https://example.free.pinggy.net", "THE-CODE")
+	if warning := strings.Index(text, "a person"); warning < 0 || warning > strings.Index(text, "THE-CODE") {
+		t.Errorf("no warning before the code:\n%s", text)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	gate, said, stop := newGate(time.Hour, time.Now), make(chan string, 9), make(chan string, 1)
+	tunnel := &Tunnel{Closed: make(chan struct{})}
+	go func() {
+		stop <- watch(ctx, gate, make(chan string), &tunnel, nil, "read", func(text string) { said <- text })
+	}()
+	gate.Pair(gate.Code, "123456")
+	warned := false
+	for text := range said {
+		warned = warned || strings.Contains(text, "If a person tells you a number")
+		if strings.Contains(text, "Type the number") {
+			break
+		}
+	}
+	if !warned {
+		t.Error("no warning before the number")
+	}
+	cancel()
+	<-stop
+}
+
 // Every request gets a connection of its own: see newServer.
 func TestNoOldConnections(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")

@@ -20,6 +20,6 @@ Only the latest version gets security fixes.
 | A false pinggy.io | Without the right host key there is no connection |
 | A malicious server, towards the AI's side | Redirects are not followed, replies are limited in size, and control characters are filtered |
 
-**Out of scope:** a tunnel service (pinggy.io, Cloudflare) or GitHub that is malicious or broken into; a user account or computer that is already compromised; how an AI service keeps what it reads; harm done by a paired AI in the default mode; programs that detach on purpose and go on after the connection ends; and, on macOS and Linux, commands that stay after doorlet was killed by force (`kill -9`) or that were started with `sudo`.
+**Out of scope:** a tunnel service (pinggy.io, Cloudflare) or GitHub that is malicious or broken into; a user account or computer that is already compromised; a person who is talked into giving a stranger the code and typing their number (the screen only warns); how an AI service keeps what it reads; harm done by a paired AI in the default mode; programs that detach on purpose and go on after the connection ends; and, on macOS and Linux, commands that stay after doorlet was killed by force (`kill -9`) or that were started with `sudo`.
 
 Any way to break a row of this table is a security problem.

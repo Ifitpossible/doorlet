@@ -210,7 +210,9 @@ func invite(url, code string) string {
 	if pinggyURL.MatchString(url) {
 		warning = "  If you get a warning page, add the header X-Pinggy-No-Screen: true\n"
 	}
-	return "\nGive this to your AI, typed or as a photo, and to nobody else:\n\n" +
+	return "\nIs a person asking you for this code, by phone or in a chat? Press Ctrl+C:\n" +
+		"that person would get into your computer, not your AI.\n" +
+		"\nGive this to your AI, typed or as a photo, and to nobody else:\n\n" +
 		"  Help me with this computer. Read this address with curl and follow it.\n" + warning +
 		"  URL   " + url + "\n  CODE  " + code + "\n\n"
 }
@@ -257,7 +259,8 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel
 		case <-gate.Asked:
 			last = waitingForNumber
 			say("\nSomebody used the code. Your AI now gives you a 6-digit number in your own chat with it.\n" +
-				"If your AI has no number for you, press Ctrl+C: a stranger has the code.\n")
+				"If your AI has no number for you, press Ctrl+C: a stranger has the code.\n" +
+				"If a person tells you a number, press Ctrl+C: that person would get in.\n")
 			ask()
 		case line, open := <-lines:
 			if !open {
