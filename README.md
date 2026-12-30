@@ -47,10 +47,11 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 |---|---|---|---|
 | ChatGPT, ordinary chat | Cloud | Yes | Works |
 | Claude, ordinary chat | Cloud | Yes | Works. Its settings must allow `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers |
+| Manus | Cloud | Yes | Works |
 | Gemini, task mode | Cloud | Yes | Pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
 | ChatGPT without signing in | Cloud | No | Does not work: it can search and look up web pages, but has no tool to run commands |
 | Gemini, ordinary chat | Cloud | Yes | Does not work: it has no tool to run commands or open an address |
-| opencode with its free models | Local | **No** | Works |
+| opencode with its free models | Local | **No** | Works, but free use is limited |
 | Antigravity CLI, Codex CLI | Local | Yes | Work; tested on one computer, without a tunnel |
 
 **Cloud**: you chat in a browser or an app. **Local**: a tool that you install on another computer of yours. "Sign-in" is about the AI; the computer that needs help never needs one. More AIs, free and paid: **[the full list](docs/AIs.md)**. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.

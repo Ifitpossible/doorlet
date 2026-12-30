@@ -8,7 +8,7 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 
 | | 不用登入 | 需要登入 |
 |---|---|---|
-| **雲端**：在瀏覽器或 App 裡聊天，AI 有自己的電腦 | 沒有找到 | ChatGPT、Claude、Gemini 任務模式；Manus、Meta Muse 等應該也可以 |
+| **雲端**：在瀏覽器或 App 裡聊天，AI 有自己的電腦 | 沒有找到 | ChatGPT、Claude、Manus、Gemini 任務模式；Meta Muse 等應該也可以 |
 | **本地**：裝在你自己電腦上的工具 | opencode；本機模型應該也可以 | Antigravity CLI、Codex CLI；Claude Code 等應該也可以 |
 
 ## 雲端，需要登入
@@ -20,12 +20,12 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 | ChatGPT 一般聊天 | 免費版還沒測 | **可以** |  |
 | Claude 一般聊天 | 免費版還沒測 | **可以** | 先在 Settings → Capabilities 開放 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)） |
 | Gemini 任務模式 | 免費版還沒測 | **部分可以** | 要開 [Network access for remote computer](https://support.google.com/gemini/answer/18789153)。每一步都要你允許，也可能自己拒絕 |
-| Manus | [每天有免費點數](https://help.manus.im/en/articles/11985189) | 還沒測 | 它自己說有 `curl`。每個任務都有[自己的電腦，可以連網](https://manus.im/blog/manus-sandbox) |
+| Manus | [每天有免費點數](https://help.manus.im/en/articles/11985189) | **可以** | 自己找出並修好一個小錯誤，用了 3 個指令、半分鐘。每個任務都有[自己的電腦，可以連網](https://manus.im/blog/manus-sandbox) |
 | Meta Muse | [大部分用途免費](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/) | 還沒測 | 它自己說雲端電腦上有 `curl`。連網要經過另一個代理程式核准，可能被拒絕。逐國開放 |
 | GitHub Codespaces，在裡面執行命令列 AI | [每月免費 120 核心小時](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) | 還沒測 | [可以連到整個公開網路](https://docs.github.com/en/codespaces/developing-in-a-codespace/connecting-to-a-private-network) |
 | ChatGPT Work，網頁版 | 付費 | 還沒測 | 它的程式[可以連網](https://simonwillison.net/2026/Aug/30/understanding-chatgpt-work/)（使用者的說法） |
 | Codex 雲端版 | 付費 | 還沒測 | 在環境裡開啟 [Allow unrestricted internet access](https://learn.chatgpt.com/docs/environments/cloud-environments.md) |
-| Claude Code 網頁版 | [付費，每月 20 美元](https://claude.com/pricing) | 還沒測 | 網路[預設有限制](https://code.claude.com/docs/en/cloud-environments) |
+| Claude Code 網頁版 | [要訂閱，每月 20 美元起](https://claude.com/pricing) | 還沒測 | 網路[預設有限制](https://code.claude.com/docs/en/cloud-environments) |
 | GitHub Copilot 雲端代理 | Copilot 方案 | 還沒測 | 要關閉它的[防火牆](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/customize-the-agent-firewall) |
 | Devin | [付費，每月 20 美元](https://devin.ai/pricing) | 還沒測 | 除非有[設定檔限制](https://docs.devin.ai/product-guides/security-profiles.md)，否則可以連網 |
 | Cursor 雲端代理 | 付費 | 還沒測 | [預設可以連網](https://docs.grok.com/build/agents-window/cloud-agent/security-network.md) |
@@ -39,7 +39,7 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 
 | AI | 費用 | 實測 | 備註 |
 |---|---|---|---|
-| **opencode**，用它的免費模型 | [免費，官方寫明「No account needed」](https://opencode.ai/) | **可以** | 在 Linux 上經過通道測過 Big Pickle 和 DeepSeek V4.1 Flash；另外兩個當天故障。免費模型常更換，有些（包括 Big Pickle）[可能會用你的內容改進模型](https://opencode.ai/docs/zen/) |
+| **opencode**，用它的免費模型 | [免費，官方寫明「No account needed」](https://opencode.ai/) | **可以** | 在 Linux 上經過通道測過 Big Pickle 和 DeepSeek V4.1 Flash；另外兩個當天故障。免費使用有額度：在另一個網路上，還沒問第一個問題就用完了。免費模型常更換，有些（包括 Big Pickle）[可能會用你的內容改進模型](https://opencode.ai/docs/zen/) |
 | 本機模型（Ollama、LM Studio）配上 opencode、[Cline](https://docs.cline.bot/joining-replit.md) 或 [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli) | 免費 | 還沒測 | 電腦要夠力。小模型不一定做得完這些步驟 |
 
 如果你不介意在需要除錯的電腦上安裝這種工具，也可以直接在那裡用，不需要 doorlet。
@@ -50,7 +50,7 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 |---|---|---|---|
 | Antigravity CLI（`agy`） | [免費但有額度](https://antigravity.google/pricing) | **可以** | 在 Windows 上測過，同一台電腦、不經通道 |
 | Codex CLI | 免費版還沒測 | **可以** | 同樣的測法：Windows 上的 0.180，關掉沙盒（`danger-full-access`）。使用沙盒時要先[允許連網](https://developers.openai.com/codex/agent-approvals-security.md)；0.177 的沙盒開不了終端機 |
-| Claude Code | [付費，每月 20 美元](https://claude.com/pricing) | 還沒測 |  |
+| Claude Code | [要訂閱，每月 20 美元起](https://claude.com/pricing)，或用 API 金鑰 | 還沒測 |  |
 | ChatGPT Work，桌面版 | [所有方案都有，包括免費版](https://openai.com/index/chatgpt-for-your-most-ambitious-work/) | 還沒測 | 免費版能不能連網，找不到明確說明 |
 
 ## 不行，或大概不行

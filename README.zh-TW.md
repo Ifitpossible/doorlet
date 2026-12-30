@@ -47,10 +47,11 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 |---|---|---|---|
 | ChatGPT 一般聊天 | 雲端 | 要 | 可以 |
 | Claude 一般聊天 | 雲端 | 要 | 可以。設定裡要允許 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站 |
+| Manus | 雲端 | 要 | 可以 |
 | Gemini 任務模式 | 雲端 | 要 | 可以配對並執行指令。連不到時，請在 Task settings 開啟 [Network access for remote computer](https://support.google.com/gemini/answer/18789153)；Gemini 會要你逐步允許，也可能自己拒絕某些步驟 |
 | ChatGPT 未登入 | 雲端 | 不用 | 不行：它能搜尋和查網頁，但沒有工具可以執行指令 |
 | Gemini 一般聊天 | 雲端 | 要 | 不行：它沒有工具可以執行指令或打開網址 |
-| opencode，用它的免費模型 | 本地 | **不用** | 可以 |
+| opencode，用它的免費模型 | 本地 | **不用** | 可以，但免費額度有限 |
 | Antigravity CLI、Codex CLI | 本地 | 要 | 可以；在同一台電腦上測的，沒有經過通道 |
 
 **雲端**：在瀏覽器或 App 裡聊天。**本地**：裝在你另一台電腦上的工具。「登入」指的是 AI，需要除錯的電腦永遠不必登入。更多 AI（免費或付費）：**[完整清單](docs/AIs.zh-TW.md)**。不確定時，直接請它試；連不到的 AI 應該會告訴你。如果它說連上了，你的電腦卻沒有要你輸入數字，那就是它編的。
