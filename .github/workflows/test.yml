@@ -39,8 +39,9 @@ jobs:
           grep "doorlet v0.0.0" out.txt
       - name: Checksums of cloudflared and the key of pinggy.io
         if: runner.os == 'Linux'
-        run: go test -tags tunnel -run TestPinned -v .
+        run: go test -count=1 -tags tunnel -run TestPinned -v .
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Real tunnels, from outside and back
-        run: go test -tags tunnel -run TestReal -v .
+        # Without -count=1, Go repeats an old result when the code is the same.
+        run: go test -count=1 -tags tunnel -run TestReal -v .
