@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -189,10 +190,13 @@ func findCloudflared(ctx context.Context, agree func(string) bool) (string, erro
 	return download(ctx, folder, name, cloudflaredSums[name], fetch, agree)
 }
 
-// Tunnel is a running cloudflared.
+// Tunnel is an open connection to a service that gives us a public address.
 type Tunnel struct {
 	URL    string
-	Closed chan struct{} // Closes when cloudflared ends.
+	By     string        // Who carries the traffic.
+	Note   string        // What the person should know about this service.
+	Unseen bool          // This network cannot show whether it works.
+	Closed chan struct{} // Closes when the tunnel ends.
 	stop   func()
 }
 
@@ -227,7 +231,7 @@ func openTunnel(ctx context.Context, program, address string) (*Tunnel, error) {
 		stop()
 		return nil, err
 	}
-	tunnel := &Tunnel{Closed: make(chan struct{}), stop: stop}
+	tunnel := &Tunnel{By: "Cloudflare", Closed: make(chan struct{}), stop: stop}
 	found, started := make(chan string, 1), make(chan error, 1)
 	go func() {
 		defer close(tunnel.Closed)
@@ -271,4 +275,70 @@ func openTunnel(ctx context.Context, program, address string) (*Tunnel, error) {
 	}
 	tunnel.Stop()
 	return nil, errors.New("the tunnel did not start; a firewall that blocks outgoing port 7844 can cause this")
+}
+
+var (
+	namePause = 3 * time.Second // A variable for the tests.
+	errNoName = errors.New("Cloudflare has not published the new address")
+)
+
+// waitForName waits until Cloudflare has published the name of a new tunnel.
+// That can take ten minutes: https://github.com/cloudflare/cloudflared/issues/1835
+// Asking this computer too early would make it remember that there is none.
+// It returns errNoName only if Cloudflare's last answer was exactly that. If a
+// network blocks the question, it does not wait.
+func waitForName(ctx context.Context, tunnel *Tunnel) error {
+	missing := false
+	for silent := 0; silent < 5; {
+		found, none, err := askForName(ctx, strings.TrimPrefix(tunnel.URL, "https://"))
+		if found {
+			return nil
+		}
+		if ctx.Err() == nil { // Else it was only the end of the waiting.
+			missing = none
+			if silent++; err == nil {
+				silent = 0
+			}
+		}
+		select {
+		case <-tunnel.Closed:
+			return errors.New("cloudflared ended by itself")
+		case <-ctx.Done():
+			if missing {
+				return errNoName
+			}
+			return ctx.Err()
+		case <-time.After(namePause):
+		}
+	}
+	return nil
+}
+
+// A variable for the tests.
+var nameServer = "https://cloudflare-dns.com/dns-query"
+
+// askForName asks Cloudflare whether it knows an address for this name, or
+// whether it says that there is no such name.
+func askForName(ctx context.Context, name string) (found, none bool, err error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, nameServer+"?type=A&name="+name, nil)
+	if err != nil {
+		return false, false, err
+	}
+	request.Header.Set("Accept", "application/dns-json")
+	reply, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return false, false, err
+	}
+	defer reply.Body.Close()
+	var answer struct {
+		Status int
+		Answer []any
+	}
+	if err := json.NewDecoder(io.LimitReader(reply.Body, 1<<16)).Decode(&answer); err != nil {
+		return false, false, err
+	}
+	const noSuchName = 3
+	return len(answer.Answer) > 0, answer.Status == noSuchName, nil
 }

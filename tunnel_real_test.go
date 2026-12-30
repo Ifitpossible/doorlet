@@ -7,8 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -66,134 +64,149 @@ func TestPinnedCloudflared(t *testing.T) {
 	}
 }
 
-// The key must be the one that Pinggy publishes, and the one it uses.
-func TestPinnedPinggy(t *testing.T) {
-	if page, err := fetch(t.Context(), "https://pinggy.io/help/"); err != nil {
-		t.Error(err)
-	} else if !strings.Contains(string(page), pinggyKey) {
-		t.Error("pinggy.io publishes another key")
+// Every service that is used unasked publishes its key. It must be the one in
+// services.go, and the one that the service really has.
+func TestPinnedKeys(t *testing.T) {
+	for _, service := range sshServices {
+		t.Run(service.name, func(t *testing.T) {
+			if service.source != "" {
+				if page, err := fetch(t.Context(), service.source); err != nil {
+					t.Error(err)
+				} else if !strings.Contains(string(page), service.key) {
+					t.Errorf("%s publishes another key", service.source)
+				}
+			}
+			client, err := service.dial(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			client.Close()
+		})
 	}
-	client, err := dialPinggy(t.Context())
+}
+
+// visit goes through the real network as an AI does with curl: from here to
+// outside and back. Only a folder with test files is offered to the internet.
+func visit(t *testing.T, open func(context.Context, string) (*Tunnel, error), hold time.Duration) {
+	ctx, cancel := context.WithTimeout(t.Context(), hold+25*time.Minute)
+	defer cancel()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	client.Close()
-}
+	defer listener.Close()
+	door := &doorway{}
+	server := newServer(door)
+	go func() { _ = server.Serve(listener) }()
+	defer server.Close()
+	start := time.Now()
+	tunnel, err := open(ctx, listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tunnel.Stop()
+	t.Logf("open after %.1f s", time.Since(start).Seconds())
+	if seen := lookFromOutside(ctx, tunnel.URL); seen != leadsHere {
+		t.Fatalf("what doorlet sees from outside: %d", seen)
+	}
+	t.Logf("seen from outside after %.1f s", time.Since(start).Seconds())
 
-// waitForName asks Cloudflare whether a new name exists yet. Asking this
-// computer too early would make it remember for minutes that there is none.
-// It returns errNoName only if Cloudflare's last answer was that there is no
-// such name. After any other answer, or none, the test goes on: it then passes
-// only if the address works.
-func waitForName(t *testing.T, name string) error {
-	const noSuchName = 3
-	var last error
-	for range 40 {
-		last = nil
-		request, _ := http.NewRequest("GET", "https://cloudflare-dns.com/dns-query?type=A&name="+name, nil)
-		request.Header.Set("Accept", "application/dns-json")
-		if reply, err := http.DefaultClient.Do(request); err == nil {
-			var found struct {
-				Status int
-				Answer []any
-			}
-			err = json.NewDecoder(reply.Body).Decode(&found)
-			reply.Body.Close()
-			if err == nil && len(found.Answer) > 0 {
-				time.Sleep(3 * time.Second)
-				return nil
-			}
-			if err == nil && found.Status == noSuchName {
-				last = errNoName
+	folder, _ := testFolder(t)
+	service, gate := folder.service(func(string) {}), newGate(time.Hour, time.Now)
+	service.tools = append(service.tools, tool{name: "slow", run: func(ctx context.Context, _ string) (string, error) {
+		time.Sleep(callLasts - 2*time.Second)
+		return "slow but here", nil
+	}})
+	door.open(newHandler(service, gate, func(string) {}))
+	ask := func(path, body string, headers ...string) (int, string) {
+		request, _ := http.NewRequestWithContext(ctx, map[bool]string{true: "GET", false: "POST"}[body == ""], tunnel.URL+path, strings.NewReader(body))
+		for _, header := range headers {
+			if name, value, ok := strings.Cut(header, ": "); ok {
+				request.Header.Set(name, value)
 			}
 		}
-		time.Sleep(3 * time.Second)
+		reply, err := http.DefaultClient.Do(request)
+		if err != nil {
+			return 0, err.Error()
+		}
+		defer reply.Body.Close()
+		data, _ := io.ReadAll(reply.Body)
+		return reply.StatusCode, string(data)
 	}
-	t.Log("the new name did not appear in time")
-	return last
+	const curl, browser = "User-Agent: curl/8.9.1", "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36"
+	if _, page := ask("/", "", curl); !strings.Contains(page, "curl -sSf "+tunnel.URL+"/pair ") {
+		t.Errorf("the guide does not name the public address: %.400q", page)
+	}
+	if status, page := ask("/", "", browser, skipWarning(tunnel.URL)); !strings.HasPrefix(page, guideStart) {
+		t.Errorf("like a browser: %d %.80q", status, page)
+	}
+	status, file := ask("/pair", `{"code":"`+gate.Code+`","number":"123456"}`, browser, skipWarning(tunnel.URL), "Accept: text/plain")
+	if status != 200 {
+		t.Fatalf("pairing: %d %.80q", status, file)
+	}
+	inside := append(strings.Split(strings.TrimSpace(file), "\n"), browser)
+	if status, _ := ask("/tools", "", inside...); status != 403 {
+		t.Errorf("before the number was typed: %d", status)
+	}
+	if gate.Approve("123456") != paired {
+		t.Fatal("not paired")
+	}
+	if status, text := ask("/tool/read_file", "docs/note.txt", inside...); status != 200 {
+		t.Errorf("reading: %d %.80q", status, text)
+	}
+	if status, _ := ask("/tool/read_file", "docs/note.txt", browser, skipWarning(tunnel.URL)); status != 401 {
+		t.Errorf("without the token: %d", status)
+	}
+	if status, text := ask("/tool/slow", "x", inside...); status != 200 || !strings.Contains(text, "slow but here") {
+		t.Errorf("a slow answer: %d %.80q", status, text)
+	}
+	if hold > 0 {
+		// Longer than keepAlive waits for a server that does not answer it.
+		select {
+		case <-tunnel.Closed:
+			t.Errorf("it closed by itself after %.0f s", time.Since(start).Seconds())
+		case <-time.After(hold):
+		}
+		if status, text := ask("/tool/read_file", "docs/note.txt", inside...); status != 200 {
+			t.Errorf("after a pause of %s: %d %.80q", hold, status, text)
+		}
+	}
+	if !tunnel.Stop() {
+		t.Error("the tunnel stayed")
+	}
+	t.Logf("done after %.0f s", time.Since(start).Seconds())
 }
 
-// Cloudflare sometimes needs many minutes to publish a new name, also without
-// doorlet: https://github.com/cloudflare/cloudflared/issues/1835
-var errNoName = errors.New("Cloudflare has not published the new name")
-
-// These go through the real network, from here to outside and back. Run them
-// by hand or in CI: go test -tags tunnel -run TestRealTunnel -v .
+// Only the first service must work before a release. A fault of the others,
+// which are there in case that one fails, must not hold up everything:
+// TestServices looks at them, and a person reads the result.
 func TestRealTunnel(t *testing.T) {
+	visit(t, sshServices[0].open, 0)
+}
+
+// go test -tags tunnel -run TestServices -v . -timeout 30m . (takes three minutes, and
+// ten more while Cloudflare is slow to publish new names)
+func TestServices(t *testing.T) {
+	const hold = 100 * time.Second
 	t.Setenv("DOORLET_CACHE", filepath.Join(t.TempDir(), "cache"))
-	t.Setenv("DOORLET_SESSION", filepath.Join(t.TempDir(), "session.json"))
-	for name, open := range map[string]func(context.Context, string) (*Tunnel, error){
-		"pinggy": openPinggy,
-		"cloudflare": func(ctx context.Context, address string) (*Tunnel, error) {
-			program, err := findCloudflared(ctx, func(string) bool { return true })
-			if err != nil {
-				return nil, err
-			}
-			tunnel, err := openTunnel(ctx, program, address)
-			if err != nil {
-				return nil, err
-			}
-			if err := waitForName(t, strings.TrimPrefix(tunnel.URL, "https://")); err != nil {
-				select {
-				case <-tunnel.Closed:
-					return nil, errors.New("cloudflared ended by itself")
-				default:
-				}
-				if !tunnel.Stop() {
-					t.Error("the tunnel stayed")
-				}
-				return nil, err
-			}
-			return tunnel, nil
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 4*time.Minute)
-			defer cancel()
-			listener, err := net.Listen("tcp", "127.0.0.1:0")
-			if err != nil {
-				t.Fatal(err)
-			}
-			tunnel, err := open(ctx, listener.Addr().String())
-			if errors.Is(err, errNoName) {
-				listener.Close()
-				fmt.Println("\n::warning title=Not tested: " + name + "::" + err.Error())
-				t.Skip(err)
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer tunnel.Stop()
-			// Only a folder with test files: never offer commands to the internet here.
-			folder, _ := testFolder(t)
-			gate := newGate(time.Hour, time.Now)
-			server := newServer(newHandler(folder.service(func(text string) { t.Log(text) }), gate, func(text string) { t.Log(text) }))
-			go func() { _ = server.Serve(listener) }()
-			defer server.Close()
-			for err = pair(tunnel.URL, strings.NewReader(gate.Code)); err != nil && ctx.Err() == nil; err = pair(tunnel.URL, strings.NewReader(gate.Code)) {
-				t.Log("not reachable yet:", err)
-				time.Sleep(5 * time.Second)
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if call("list_files", "", nil) == nil {
-				t.Error("open before the number was typed")
-			}
-			if gate.Approve(gate.number) != paired {
-				t.Fatal("not paired")
-			}
-			if err := call("read_file", "docs/note.txt", nil); err != nil {
-				t.Error(err)
-			}
-			if call("read_file", "../outside.txt", nil) == nil {
-				t.Error("read outside the folder")
-			}
-			if !tunnel.Stop() {
-				t.Error("the tunnel stayed")
-			}
+	for _, service := range sshServices {
+		t.Run(service.name, func(t *testing.T) {
+			t.Parallel()
+			visit(t, service.open, hold)
 		})
 	}
+	t.Run(viaCloudflare, func(t *testing.T) {
+		t.Parallel()
+		visit(t, func(ctx context.Context, address string) (*Tunnel, error) {
+			agreed := make(chan string, 1)
+			agreed <- "y"
+			ways, err := options{via: viaCloudflare}.ways(ctx, address, agreed)
+			if err != nil {
+				return nil, err
+			}
+			return ways[0].open(ctx)
+		}, hold)
+	})
 }
 
 // Cuts a real tunnel after pairing: the token must work at the new address,
@@ -212,7 +225,7 @@ func TestRealReopen(t *testing.T) {
 	defer server.Close()
 	opened := make(chan *Tunnel, 2)
 	open := func(ctx context.Context) (*Tunnel, error) {
-		tunnel, err := openPinggy(ctx, listener.Addr().String())
+		tunnel, err := sshServices[0].open(ctx, listener.Addr().String())
 		if err == nil {
 			opened <- tunnel
 		}
@@ -252,10 +265,10 @@ func TestRealReopen(t *testing.T) {
 	}
 	browser := "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36"
 	first := <-opened
-	if page := ask(first.URL, "", browser, noWarning); !strings.HasPrefix(page, "doorlet:") {
+	if page := ask(first.URL, "", browser, skipWarning(first.URL)); !strings.HasPrefix(page, "doorlet:") {
 		t.Errorf("%.80q", page)
 	}
-	file := ask(first.URL+"/pair", `{"code":"`+gate.Code+`","number":"123456"}`, browser, noWarning, "Accept: text/plain")
+	file := ask(first.URL+"/pair", `{"code":"`+gate.Code+`","number":"123456"}`, browser, skipWarning(first.URL), "Accept: text/plain")
 	lines <- "123456"
 	first.Stop()
 	second := <-opened

@@ -223,7 +223,7 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 			return
 		}
 		if r.Header.Get("Accept") == "text/plain" { // A file for curl -H @file, as in the guide.
-			say(w, http.StatusOK, "Authorization: Bearer "+token+"\n"+noWarning+"\n")
+			say(w, http.StatusOK, "Authorization: Bearer "+token+"\n"+skipWarnings())
 			return
 		}
 		send(w, http.StatusOK, object{"token": token})
@@ -281,8 +281,8 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 
 var plainHost = regexp.MustCompile(`^[A-Za-z0-9.-]+(:[0-9]+)?$`)
 
-// Without this, pinggy.io shows a page of its own to whatever looks like a browser.
-const noWarning = "X-Pinggy-No-Screen: true"
+// What our own guide starts with.
+const guideStart = "doorlet: a person lets you, an AI, work on their computer"
 
 // guide tells an AI that has a shell how to pair and work with curl alone. It
 // is public, so it says nothing about this computer.
@@ -294,7 +294,11 @@ func guide(host string) string {
 	if strings.HasPrefix(host, "127.0.0.1") {
 		base = "http://" + host
 	}
-	return strings.ReplaceAll(`doorlet: a person lets you, an AI, work on their computer for a short time.
+	warning := skipWarning(base)
+	if warning != "" {
+		warning = " -H '" + warning + "'"
+	}
+	return strings.ReplaceAll(guideStart+` for a short time.
 You need the CODE that the person gave you. It works once.
 
 1. Pair. This makes a random 6-digit number (do not think one up) and saves
@@ -302,7 +306,7 @@ You need the CODE that the person gave you. It works once.
 
    umask 077
    N=$(od -An -N4 -tu4 /dev/urandom | awk 'NF{printf "%06d", $1 % 1000000}')
-   curl -sSf BASE/pair -H 'Accept: text/plain' -H '`+noWarning+`' -o doorlet.auth -d '{"code":"CODE","number":"'$N'"}' && echo "number: $N"
+   curl -sSf BASE/pair -H 'Accept: text/plain'`+warning+` -o doorlet.auth -d '{"code":"CODE","number":"'$N'"}' && echo "number: $N"
 
    Error 403 means that the code is wrong, expired or already used. If the
    person has just started doorlet, somebody else may have used the code:

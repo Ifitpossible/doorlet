@@ -40,11 +40,11 @@ jobs:
             curl -fsSL http://127.0.0.1:8123/run.sh | sh -s -- --version | tee -a out.txt
           fi
           grep "doorlet v0.0.0" out.txt
-      - name: Checksums of cloudflared and the key of pinggy.io
+      - name: Checksums of cloudflared and the keys of the tunnel services
         if: runner.os == 'Linux'
         run: go test -count=1 -tags tunnel -run TestPinned -v .
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - name: Real tunnels, from outside and back
+      - name: A real tunnel, from outside and back
         # Without -count=1, Go repeats an old result when the code is the same.
         run: go test -count=1 -tags tunnel -run TestReal -v .

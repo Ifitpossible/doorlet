@@ -50,10 +50,51 @@ type options struct {
 }
 
 const (
-	viaPinggy     = "pinggy"
+	viaAuto       = "auto"
 	viaCloudflare = "cloudflare"
 	viaNothing    = "none"
 )
+
+// ways lists who may carry the traffic. Whoever names one service gets no other.
+func (chosen options) ways(ctx context.Context, address string, lines <-chan string) ([]way, error) {
+	if chosen.via == viaCloudflare {
+		program, err := findCloudflared(ctx, func(question string) bool { return agree(ctx, lines, question) })
+		if err != nil {
+			return nil, err
+		}
+		return []way{{"Cloudflare", func(ctx context.Context) (*Tunnel, error) {
+			tunnel, err := openTunnel(ctx, program, address)
+			if err != nil {
+				return nil, err
+			}
+			fmt.Println("Waiting until Cloudflare publishes the new address; that can take 10 minutes ...")
+			ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
+			defer cancel()
+			if err := waitForName(ctx, tunnel); err != nil {
+				tunnel.Stop()
+				return nil, err
+			}
+			return tunnel, nil
+		}}}, nil
+	}
+	var ways []way
+	for i := range sshServices {
+		service := &sshServices[i]
+		if chosen.via == service.name || chosen.via == viaAuto && !service.extra {
+			ways = append(ways, way{service.by, func(ctx context.Context) (*Tunnel, error) { return service.open(ctx, address) }})
+		}
+	}
+	return ways, nil
+}
+
+// vias are the words for --via.
+func vias() []string {
+	words := []string{viaAuto}
+	for _, service := range sshServices {
+		words = append(words, service.name)
+	}
+	return append(words, viaCloudflare, viaNothing)
+}
 
 func share(name string, chosen options) error {
 	log := func(text string) { fmt.Println(time.Now().Format("15:04:05"), text) }
@@ -93,45 +134,40 @@ func share(name string, chosen options) error {
 	}
 	defer listener.Close()
 	address := listener.Addr().String()
-	tunnel, seenBy := &Tunnel{URL: "http://" + address, Closed: make(chan struct{})}, ""
-	var open func(context.Context) (*Tunnel, error) // Opens another one like the first.
-	switch chosen.via {
-	case viaPinggy:
-		fmt.Println("Opening a tunnel through pinggy.io ...")
-		seenBy = "pinggy.io"
-		open = func(ctx context.Context) (*Tunnel, error) { return openPinggy(ctx, address) }
-		tunnel, err = open(ctx)
-	case viaCloudflare:
-		var program string
-		program, err = findCloudflared(ctx, func(question string) bool { return agree(ctx, lines, question) })
-		if err == nil {
-			fmt.Println("Opening a tunnel through Cloudflare ...")
-			seenBy = "Cloudflare"
-			open = func(ctx context.Context) (*Tunnel, error) { return openTunnel(ctx, program, address) }
-			tunnel, err = open(ctx)
+	// The server must answer before there is a code, to see whether a tunnel works.
+	door := &doorway{}
+	server := newServer(door)
+	defer server.Close()
+	go func() { _ = server.Serve(listener) }()
+
+	tunnel := &Tunnel{URL: "http://" + address, Closed: make(chan struct{})}
+	var open func(context.Context) (*Tunnel, error) // Replaces a tunnel that closed.
+	if chosen.via != viaNothing {
+		var ways []way
+		if ways, err = chosen.ways(ctx, address, lines); err == nil {
+			route := &route{ways: ways, say: func(text string) { fmt.Print(text) }}
+			open = route.again
+			tunnel, err = route.first(ctx)
 		}
 	}
 	if ctx.Err() != nil {
 		return errors.New("stopped; nothing was shared")
 	}
 	if err != nil {
-		// Never switch by itself: the person decides who carries the traffic.
-		other := map[string]string{viaPinggy: viaCloudflare, viaCloudflare: viaPinggy}[chosen.via]
-		return fmt.Errorf("%w\nIf you may use another service on this network, try: --via %s", err, other)
+		if chosen.via == viaAuto {
+			return fmt.Errorf("%w\nNo service worked. If this computer is online, its network may block them. One more to try: --via %s", err, viaCloudflare)
+		}
+		return fmt.Errorf("%w\nWithout --via, doorlet tries several services", err)
 	}
 
 	// The code's five minutes start only now that the tunnel is up.
 	gate := newGate(time.Duration(chosen.minutes)*time.Minute, time.Now)
-	server := newServer(newHandler(service, gate, log))
-	go func() { _ = server.Serve(listener) }()
+	door.open(newHandler(service, gate, log))
 
 	screen := newScreen(os.Stdout)
 	text := invite(tunnel.URL, gate.Code) + "Your AI will be able to " + allowed + ".\n"
 	text += fmt.Sprintf("  Folder     %s\n  Time       %d minutes; press Ctrl+C to end it at once\n", clean(place), chosen.minutes)
-	if seenBy != "" {
-		text += "  Carried by " + seenBy + ", which can technically see and change the traffic\n"
-	}
-	screen.say(text + "The code works once, for 5 minutes. A photo of it is as good as the code.\n")
+	screen.say(text + tunnel.carrier() + "The code works once, for 5 minutes. A photo of it is as good as the code.\n")
 	why := watch(ctx, gate, lines, &tunnel, open, allowed, screen.say)
 
 	// Disconnect first, talk later.
@@ -206,15 +242,30 @@ func (s *screen) flush() {
 
 // invite is what the AI needs.
 func invite(url, code string) string {
-	warning := ""
-	if pinggyURL.MatchString(url) {
-		warning = "  If you get a warning page, add the header X-Pinggy-No-Screen: true\n"
+	warning := skipWarning(url)
+	if warning != "" {
+		warning = "  If you get a warning page, add the header " + warning + "\n"
 	}
 	return "\nIs a person asking you for this code, by phone or in a chat? Press Ctrl+C:\n" +
 		"that person, not your AI, would get into your computer.\n" +
 		"\nGive this to your AI, typed or as a photo, and to nobody else:\n\n" +
 		"  Help me with this computer. Read this address with curl and follow it.\n" + warning +
 		"  URL   " + url + "\n  CODE  " + code + "\n\n"
+}
+
+// carrier tells the person who can see the traffic.
+func (t *Tunnel) carrier() string {
+	if t.By == "" {
+		return ""
+	}
+	text := "  Carried by " + t.By + ", which can technically see and change the traffic\n"
+	if t.Note != "" {
+		text += "             " + t.Note + "\n"
+	}
+	if t.Unseen {
+		text += "             This network cannot open the address itself; your AI may still reach it.\n"
+	}
+	return text
 }
 
 // reopen tries for a while to replace a tunnel that closed.
@@ -306,10 +357,10 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel
 			}
 			*tunnel, closed, opened = fresh, fresh.Closed, time.Now()
 			if last == waitingForCode {
-				say("The address is new; the code is the same.\n" + invite(fresh.URL, gate.Code))
+				say("The address is new; the code is the same.\n" + invite(fresh.URL, gate.Code) + fresh.carrier())
 				continue
 			}
-			say("Tell your AI: the address is new, go on with the same token.\n\n  URL   " + fresh.URL + "\n\n")
+			say("Tell your AI: the address is new, go on with the same token.\n\n  URL   " + fresh.URL + "\n" + fresh.carrier() + "\n")
 			if last == waitingForNumber {
 				ask()
 			}
@@ -323,7 +374,7 @@ func run() error {
 	var chosen options
 	flag.IntVar(&chosen.minutes, "minutes", 60, "how long the connection may last, 1 to 480")
 	flag.BoolVar(&chosen.readOnly, "read-only", false, "only let the AI read this folder; no commands")
-	flag.StringVar(&chosen.via, "via", viaPinggy, "who carries the traffic: "+viaPinggy+", "+viaCloudflare+" (may download cloudflared)\nor "+viaNothing+" (stay on this computer, for testing)")
+	flag.StringVar(&chosen.via, "via", viaAuto, "who carries the traffic: "+strings.Join(vias(), ", ")+"\n"+viaAuto+" takes the first one that works, "+viaCloudflare+" may download a program,\n"+viaNothing+" stays on this computer, for testing\n")
 	version := flag.Bool("version", false, "show the version")
 	flag.Usage = func() {
 		fmt.Fprint(os.Stderr, "Let an AI work on this computer:  doorlet [options] [FOLDER]\n"+
@@ -353,7 +404,7 @@ func run() error {
 	case len(args) == 1:
 		folder = args[0]
 	}
-	if len(args) > 1 || chosen.minutes < 1 || chosen.minutes > 480 || !slices.Contains([]string{viaPinggy, viaCloudflare, viaNothing}, chosen.via) {
+	if len(args) > 1 || chosen.minutes < 1 || chosen.minutes > 480 || !slices.Contains(vias(), chosen.via) {
 		flag.Usage()
 		os.Exit(2)
 	}
