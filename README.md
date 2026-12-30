@@ -74,7 +74,7 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 - **Local**: the AI tool is installed on **your own computer**. doorlet is the bridge that lets it work on **the other computer**, the one that needs help. Good when you would rather not sign in or install an AI there.
 
 ```
-your AI (in the cloud or on your own computer; signed in there) → tunnel service → doorlet (on the computer that needs help; no sign-in)
+your AI (signed in, on your side) → tunnel service → doorlet (computer that needs help)
 ```
 
 **Your AI is not in the table? Try it.** In theory, anything that can run `curl` and reach the `URL` can use doorlet. More AIs, free and paid: **[the full list](docs/AIs.md)**. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.
