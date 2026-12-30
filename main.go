@@ -255,7 +255,9 @@ func invite(url, code string) string {
 		"that person, not your AI, would get into your computer.\n" +
 		"\nGive this to your AI, typed or as a photo, and to nobody else:\n\n" +
 		"  Help me with this computer. Read this address with curl and follow it.\n" + warning +
-		"  URL   " + url + "\n  CODE  " + code + "\n\n"
+		"  URL   " + url + "\n  CODE  " + code + "\n\n" +
+		"  Your AI cannot run curl? Then add this as an MCP connector, without sign-in:\n" +
+		"  MCP   " + url + "/mcp\n\n"
 }
 
 // carrier tells the person who can see the traffic.

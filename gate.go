@@ -30,10 +30,11 @@ const (
 )
 
 // Gate decides who may read. The single-use code proves that somebody saw this
-// screen. The number proves which client that is: the AI makes it up and tells
-// its person, who types it here. This screen must never show it, nor any other
-// text that a client chose: a stranger who used a photographed code first could
-// otherwise display their own number and be approved by mistake.
+// screen. The number proves which client that is: only the one that used the
+// code knows it, and tells its person, who types it here. This screen must never
+// show it, nor any other text that a client chose: a stranger who used a
+// photographed code first could otherwise display their own number and be
+// approved by mistake.
 type Gate struct {
 	Code  string
 	Asked chan struct{} // Receives once, when the code is used.

@@ -31,14 +31,46 @@ var resultLine = regexp.MustCompile(`^(.+?):\d+: `)
 // the plain side (see guide) small.
 type tool struct {
 	name, description, argument, hint string
+	openly                            string // For those who have not paired, if the description says too much.
 	optional, reads                   bool
 	run                               func(context.Context, string) (string, error)
+}
+
+// toolbox is what an MCP client gets to see.
+type toolbox interface {
+	hello() string
+	list() []object
+	call(ctx context.Context, name string, arguments json.RawMessage) (string, error)
 }
 
 // Service is what a paired AI may use: either commands or one folder.
 type Service struct {
 	about string
 	tools []tool
+}
+
+var errTool, errArguments = errors.New("Unknown tool"), errors.New("Invalid arguments")
+
+func (s Service) hello() string { return s.about }
+
+func (s Service) list() []object {
+	list := []object{}
+	for _, t := range s.tools {
+		list = append(list, t.describe())
+	}
+	return list
+}
+
+func (s Service) call(ctx context.Context, name string, arguments json.RawMessage) (string, error) {
+	wanted, ok := s.find(name)
+	if !ok {
+		return "", errTool
+	}
+	argument, err := wanted.parse(arguments)
+	if err != nil {
+		return "", errArguments
+	}
+	return wanted.run(ctx, argument)
 }
 
 func (s Service) find(name string) (tool, bool) {
@@ -50,15 +82,17 @@ func (s Service) find(name string) (tool, bool) {
 }
 
 func (t tool) describe() object {
-	required := []string{}
-	if !t.optional {
-		required = append(required, t.argument)
+	required, properties := []string{}, object{}
+	if t.argument != "" {
+		properties[t.argument] = object{"type": "string", "description": t.hint}
+		if !t.optional {
+			required = append(required, t.argument)
+		}
 	}
 	return object{
 		"name": t.name, "description": t.description, "annotations": object{"readOnlyHint": t.reads},
 		"inputSchema": object{
-			"type": "object", "required": required, "additionalProperties": false,
-			"properties": object{t.argument: object{"type": "string", "description": t.hint}},
+			"type": "object", "required": required, "additionalProperties": false, "properties": properties,
 		},
 	}
 }
@@ -92,7 +126,7 @@ type rpcRequest struct {
 }
 
 // answer handles one MCP message; nil means it was a notification.
-func answer(ctx context.Context, service Service, request rpcRequest) object {
+func answer(ctx context.Context, box toolbox, request rpcRequest) object {
 	if request.ID == nil {
 		return nil
 	}
@@ -110,26 +144,17 @@ func answer(ctx context.Context, service Service, request rpcRequest) object {
 		reply["result"] = object{
 			"protocolVersion": version, "capabilities": object{"tools": object{}},
 			"serverInfo":   object{"name": "doorlet", "version": appVersion},
-			"instructions": service.about,
+			"instructions": box.hello(),
 		}
 	case "ping":
 		reply["result"] = object{}
 	case "tools/list":
-		list := []object{}
-		for _, t := range service.tools {
-			list = append(list, t.describe())
-		}
-		reply["result"] = object{"tools": list}
+		reply["result"] = object{"tools": box.list()}
 	case "tools/call":
-		wanted, ok := service.find(request.Params.Name)
-		if !ok {
-			return fail(-32602, "Unknown tool")
+		text, err := box.call(ctx, request.Params.Name, request.Params.Arguments)
+		if err == errTool || err == errArguments {
+			return fail(-32602, err.Error())
 		}
-		argument, err := wanted.parse(request.Params.Arguments)
-		if err != nil {
-			return fail(-32602, "Invalid arguments")
-		}
-		text, err := wanted.run(ctx, argument)
 		if err != nil {
 			text = err.Error()
 		}
@@ -182,6 +207,17 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 		_, _ = w.Write([]byte(text))
 	}
 	running := make(chan struct{}, maxRunning)
+	enter := func() (leave func(), ok bool) {
+		select {
+		case running <- struct{}{}:
+			return func() { <-running }, true
+		default:
+			return nil, false
+		}
+	}
+	during := func(r *http.Request) (context.Context, context.CancelFunc) {
+		return context.WithTimeout(r.Context(), answerWithin("https://"+r.Host))
+	}
 	// inside lets only the paired AI in, and only so many requests at once.
 	inside := func(next func(http.ResponseWriter, *http.Request, context.Context)) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
@@ -194,19 +230,25 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 				send(w, http.StatusForbidden, object{"error": "Waiting for the number to be typed on the computer"})
 				return
 			}
-			select {
-			case running <- struct{}{}:
-				defer func() { <-running }()
-			default:
+			leave, ok := enter()
+			if !ok {
 				send(w, http.StatusTooManyRequests, object{"error": "Too many requests at once. Try again"})
 				return
 			}
-			ctx, cancel := context.WithTimeout(r.Context(), answerWithin("https://"+r.Host))
+			defer leave()
+			ctx, cancel := during(r)
 			defer cancel()
 			next(w, r, ctx)
 		}
 	}
 	var refusals atomic.Int32
+	pair := func(code, number string) string {
+		token := gate.Pair(code, number)
+		if token == "" && gate.Stage() == waitingForCode && refusals.Add(1) <= refusalsLog {
+			log("A pairing attempt with a wrong code was refused.")
+		}
+		return token
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /pair", func(w http.ResponseWriter, r *http.Request) {
 		var body struct{ Code, Number string }
@@ -214,11 +256,8 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 			send(w, http.StatusBadRequest, nil)
 			return
 		}
-		token := gate.Pair(body.Code, body.Number)
+		token := pair(body.Code, body.Number)
 		if token == "" {
-			if gate.Stage() == waitingForCode && refusals.Add(1) <= refusalsLog {
-				log("A pairing attempt with a wrong code was refused.")
-			}
 			send(w, http.StatusForbidden, object{"error": "Pairing refused"})
 			return
 		}
@@ -229,18 +268,30 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 		send(w, http.StatusOK, object{"token": token})
 	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { say(w, http.StatusOK, guide(r.Host)) })
-	mux.HandleFunc("POST /mcp", inside(func(w http.ResponseWriter, r *http.Request, ctx context.Context) {
-		var request rpcRequest
-		if json.NewDecoder(r.Body).Decode(&request) != nil {
-			send(w, http.StatusBadRequest, nil)
+	mcp := func(box toolbox) func(http.ResponseWriter, *http.Request, context.Context) {
+		return func(w http.ResponseWriter, r *http.Request, ctx context.Context) {
+			var request rpcRequest
+			if json.NewDecoder(r.Body).Decode(&request) != nil {
+				send(w, http.StatusBadRequest, nil)
+				return
+			}
+			if reply := answer(ctx, box, request); reply != nil {
+				send(w, http.StatusOK, reply)
+			} else {
+				send(w, http.StatusAccepted, nil)
+			}
+		}
+	}
+	withToken, withoutToken := inside(mcp(service)), mcp(connector{service, gate, pair, enter})
+	mux.HandleFunc("POST /mcp", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			withToken(w, r)
 			return
 		}
-		if reply := answer(ctx, service, request); reply != nil {
-			send(w, http.StatusOK, reply)
-		} else {
-			send(w, http.StatusAccepted, nil)
-		}
-	}))
+		ctx, cancel := during(r)
+		defer cancel()
+		withoutToken(w, r, ctx)
+	})
 	mux.HandleFunc("GET /tools", inside(func(w http.ResponseWriter, _ *http.Request, _ context.Context) {
 		text := service.about + "\n\n"
 		for _, t := range service.tools {
@@ -340,7 +391,9 @@ You need the CODE that the person gave you. It works once.
 
 4. Delete doorlet.auth when you are done.
 
-An MCP client can use BASE/mcp (Streamable HTTP) with the same token.
+No shell? If you can use an MCP connector, the person can add BASE/mcp
+(Streamable HTTP, no sign-in). Then call its tool "pair" with the code. A
+client that sends the token of step 1 in a header needs no pair.
 Everything ends when the person presses Ctrl+C or the time is up.
 `, "BASE", base)
 }

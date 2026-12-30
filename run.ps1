@@ -6,6 +6,8 @@
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
+    if (Test-Path Variable:psISE) { throw 'doorlet: you could not type the number in PowerShell ISE. Use a normal PowerShell or cmd window.' }
+
     $version = '@VERSION@'
     $sums = '@SUMS@'
 

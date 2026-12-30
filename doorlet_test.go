@@ -512,7 +512,7 @@ func TestOverHTTP(t *testing.T) {
 		path, token, origin, body string
 		want                      int
 	}{
-		{"/mcp", "", "", "{}", 401}, {"/mcp", "nope", "", "{}", 401}, {"/nothing", "", "", "{}", 404}, {"/tool/read_file", "", "", "docs/note.txt", 401},
+		{"/mcp", "nope", "", "{}", 401}, {"/nothing", "", "", "{}", 404}, {"/tool/read_file", "", "", "docs/note.txt", 401},
 		{"/pair", "", "https://evil.example", code, 403}, {"/pair", "", "", "not json", 400},
 		{"/pair", "", "", `{"code":"` + strings.Repeat("x", maxBody) + `"}`, 400},
 	} {

@@ -349,7 +349,8 @@ func (s *Commands) service() Service {
 			description: fmt.Sprintf("Run a command on the person's computer (%s, %s, in %s). It gets no keyboard input. "+
 				"After %.0f seconds, or earlier, you get the output so far and an id; then ask for the rest. "+
 				"What a command leaves in the background ends with it, so run a server in the foreground and read it by its id.",
-				systemName(), shellName(), s.folder, commandWaits.Seconds())},
+				systemName(), shellName(), s.folder, commandWaits.Seconds()),
+			openly: "Run a command, or a whole script, on the person's computer. Call status first: it says for which system and shell."},
 		{name: "command_output", argument: "id", hint: "The id from run_command; leave it out to list the commands.", optional: true, reads: true, run: s.commandOutput,
 			description: fmt.Sprintf("Wait up to %.0f seconds for a command that is still running, and get the output that you have not seen yet.", commandWaits.Seconds())},
 		{name: "stop_command", argument: "id", hint: "The id from run_command.", run: s.stopCommand,

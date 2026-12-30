@@ -14,6 +14,8 @@ main() {
     case $(uname -s) in
         Linux) os=linux ;;
         Darwin) os=darwin ;;
+        MINGW* | MSYS* | CYGWIN*) stop 'this line is for macOS and Linux. On Windows, also in Git Bash, use:
+  powershell -c "irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1 | iex"' ;;
         *) stop "this system is not supported: $(uname -s)" ;;
     esac
     case $(uname -m) in
