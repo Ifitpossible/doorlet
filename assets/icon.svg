@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="A computer screen that is a door standing ajar">
-  <path fill="#64748B" d="M54 98h20v12h14a5 5 0 0 1 0 10H40a5 5 0 0 1 0-10h14z"/>
-  <rect x="6" y="8" width="116" height="94" rx="13" fill="#64748B"/>
-  <path fill="#FBBF24" d="M23 19h84a4 4 0 0 1 4 4v64a4 4 0 0 1-4 4H23z"/>
-  <path fill="#0F766E" d="M17 23a4 4 0 0 1 4-4l47 13v46L21 91a4 4 0 0 1-4-4z"/>
-  <circle cx="58" cy="55" r="5" fill="#FBBF24"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="A speech bubble with an open door in it">
+  <path fill="#2563EB" d="M30 6h68a24 24 0 0 1 24 24v50a24 24 0 0 1-24 24H58l-24 20a3 3 0 0 1-5-2v-18A24 24 0 0 1 6 80V30A24 24 0 0 1 30 6z"/>
+  <path fill="#fff" d="M42 88V46a22 22 0 0 1 44 0v42z"/>
+  <path fill="#93C5FD" d="M42 46a22 22 0 0 1 22-22l8 10v62l-30-8z"/>
+  <circle cx="64" cy="64" r="4" fill="#2563EB"/>
 </svg>

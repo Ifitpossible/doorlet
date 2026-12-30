@@ -1,4 +1,4 @@
-<img src="assets/icon.svg" width="120" alt="doorlet icon: a computer screen that is a door standing ajar">
+<img src="assets/icon.svg" width="120" alt="doorlet icon: a speech bubble with an open door in it">
 
 # doorlet
 

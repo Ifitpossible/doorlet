@@ -1,4 +1,4 @@
-<img src="assets/icon.svg" width="120" alt="doorlet 圖示：電腦螢幕是一扇半開的門">
+<img src="assets/icon.svg" width="120" alt="doorlet 圖示：聊天泡泡裡有一扇打開的門">
 
 # doorlet
 
