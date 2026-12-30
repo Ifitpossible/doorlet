@@ -79,6 +79,16 @@ your AI (signed in, on your side) → tunnel service → doorlet (computer that 
 
 **Your AI is not in the table? Try it.** In theory, anything that can run `curl` and reach the `URL` can use doorlet. More AIs, free and paid: **[the full list](docs/AIs.md)**. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.
 
+### Without `curl`
+
+| Your AI | What to do instead |
+|---|---|
+| Can run commands and reach the internet, but has no `curl` | Send [the same requests](#requests-without-curl) with Python, Node, `wget` or PowerShell; all four were tested through a tunnel |
+| Cannot run commands, but lets you add an MCP connector of your own | It can use `URL/mcp`. But you must pair first and put the token into the connector, each time again, so this is not convenient yet |
+| Can only chat, also without signing in | No doorlet: you carry the text. Paste the AI's commands into the terminal, and give it the output, as text or as a photo. Slower, but any AI will do |
+
+Do not let an AI put the code or a command into a web address: addresses stay in logs, and opening one again may run the command twice.
+
 ### When you do not need doorlet
 
 - **You do not mind signing in to your AI on that computer.** Then use a tool such as Claude Code or Codex CLI right there, with nothing in between.
@@ -228,6 +238,18 @@ doorlet forget                  # deletes the token
 With `--read-only`, the tools are `list_files`, `read_file` and `search_text`.
 
 `/mcp` is an MCP endpoint (Streamable HTTP, JSON replies only, no SSE) that takes the same Bearer token.
+
+### Requests without curl
+
+Anything that can send HTTPS requests will do:
+
+```
+POST URL/pair               {"code":"THE CODE","number":"6 random digits, made by a program"}   → {"token":"…"}
+GET  URL/tools              lists what can be done
+POST URL/tool/run_command   the body is the command itself
+```
+
+The last two need the header `Authorization: Bearer TOKEN`, and work only after the person has typed the 6 digits on the computer. PowerShell's `Invoke-RestMethod` is taken for a browser and gets a warning page instead. There, add one more header to all three: `X-Pinggy-No-Screen: true` for pinggy, `tunnl-skip-browser-warning: 1` for tunnl.gg, `serveo-skip-browser-warning: true` for serveo.
 
 ## Verify and build
 

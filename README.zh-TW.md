@@ -79,6 +79,16 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 
 **表上沒有的也可以試。** 理論上，能執行 `curl` 並連到那個 `URL` 的都能用。更多 AI（免費或付費）：**[完整清單](docs/AIs.zh-TW.md)**。不確定時，直接請它試。如果它說連上了，你的電腦卻沒有要你輸入數字，那就是它編的。
 
+### 沒有 `curl` 怎麼辦
+
+| 你的 AI | 替代方案 |
+|---|---|
+| 能執行指令也能連網，只是沒有 `curl` | 用 Python、Node、`wget` 或 PowerShell 送出[一樣的請求](#沒有-curl-時的請求)，四種都經過通道測過 |
+| 不能執行指令，但能加自訂的 MCP 連接器 | 可以連 `URL/mcp`，但要先配對，再把 token 填進連接器，而且每次都要重填，所以目前不方便 |
+| 只能聊天，不登入的也算 | 不用 doorlet，由你轉貼：把 AI 給的指令貼到終端機，再把結果貼回去或拍照給它。比較慢，但任何 AI 都行 |
+
+請不要讓 AI 把配對碼或指令寫在網址裡：網址會留在各處的紀錄中，重複開啟時指令也可能執行兩次。
+
 ### 什麼時候不需要 doorlet
 
 - **你願意在那台電腦登入 AI 帳號**：直接在那裡用 Claude Code、Codex CLI 這類工具，不必多一層。
@@ -227,6 +237,18 @@ doorlet forget                  # 刪除 token
 `--read-only` 時的工具是 `list_files`、`read_file` 與 `search_text`。
 
 `/mcp` 是 MCP Streamable HTTP 端點（只回 JSON，不用 SSE），使用同一個 Bearer token。
+
+### 沒有 curl 時的請求
+
+任何能送出 HTTPS 請求的程式都可以：
+
+```
+POST URL/pair               {"code":"配對碼","number":"程式產生的 6 位隨機數"}   → {"token":"…"}
+GET  URL/tools              列出能做的事
+POST URL/tool/run_command   內容就是要執行的指令
+```
+
+後兩種要加標頭 `Authorization: Bearer TOKEN`，而且要等使用者在電腦上輸入那 6 位數之後才有用。PowerShell 的 `Invoke-RestMethod` 會被當成瀏覽器而收到警告網頁，三種請求都要再加標頭：pinggy 是 `X-Pinggy-No-Screen: true`，tunnl.gg 是 `tunnl-skip-browser-warning: 1`，serveo 是 `serveo-skip-browser-warning: true`。
 
 ## 驗證與編譯
 
