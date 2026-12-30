@@ -8,7 +8,7 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 
 | | 不用登入 | 需要登入 |
 |---|---|---|
-| **雲端**：在瀏覽器或 App 裡聊天，AI 有自己的電腦 | 沒有找到 | **實測過**：ChatGPT、Claude、Manus、Gemini 任務模式。**還沒測**：Meta Muse 等 |
+| **雲端**：在瀏覽器或 App 裡聊天，AI 有自己的電腦 | 沒有找到 | **實測過**：ChatGPT、Claude、Manus、Meta Muse、Gemini 任務模式。**還沒測**：下面的其他幾種 |
 | **本地**：裝在你自己電腦上的工具 | **實測過**：opencode。**還沒測**：本地模型 | **實測過**：Antigravity CLI、Codex CLI。**還沒測**：Claude Code 等 |
 
 ## 雲端，需要登入
@@ -21,7 +21,7 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 | Claude 一般聊天 | 免費版還沒測 | **可以** | 先在 Settings → Capabilities 開放 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)） |
 | Gemini 任務模式 | 免費版還沒測 | **部分可以** | 連不到時，請開啟 [Network access for remote computer](https://support.google.com/gemini/answer/18789153)。每一步都要你允許，也可能自己拒絕 |
 | Manus | [每天有免費點數](https://help.manus.im/en/articles/11985189) | **可以** | 自己找出並修好一個小錯誤，用了 3 個指令、22 秒。每個任務都有[自己的電腦，可以連網](https://manus.im/blog/manus-sandbox) |
-| Meta Muse | [大部分用途免費](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/) | 還沒測 | 它自己說雲端電腦上有 `curl`。連網要經過另一個代理程式核准，可能被拒絕。陸續在各國開放 |
+| Meta Muse | [大部分用途免費](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/) | **可以** | 自己找出並修好一個小錯誤，用了 3 個指令、8 秒。連網要經過另一個代理程式核准，可能被拒絕；我們測的時候沒有。陸續在各國開放 |
 | GitHub Codespaces，在裡面執行命令列 AI | [每月免費 120 核心小時](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) | 還沒測 | [可以連到整個公開網路](https://docs.github.com/en/codespaces/developing-in-a-codespace/connecting-to-a-private-network) |
 | ChatGPT Work，網頁版 | 付費 | 還沒測 | 它的程式[可以連網](https://simonwillison.net/2026/Aug/30/understanding-chatgpt-work/)（使用者的說法） |
 | Codex 雲端版 | 付費 | 還沒測 | 在環境裡開啟 [Allow unrestricted internet access](https://learn.chatgpt.com/docs/environments/cloud-environments.md) |

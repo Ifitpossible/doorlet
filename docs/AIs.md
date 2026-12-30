@@ -8,7 +8,7 @@ The computer that needs help **never needs a sign-in**. "Sign-in" below is about
 
 | | No sign-in | Sign-in needed |
 |---|---|---|
-| **Cloud**: you chat in a browser or an app, and the AI has a computer of its own | None found | **Tested:** ChatGPT, Claude, Manus, Gemini task mode. **Not tested:** Meta Muse and others |
+| **Cloud**: you chat in a browser or an app, and the AI has a computer of its own | None found | **Tested:** ChatGPT, Claude, Manus, Meta Muse, Gemini task mode. **Not tested:** others below |
 | **Local**: a tool that you install on a computer of yours | **Tested:** opencode. **Not tested:** local models | **Tested:** Antigravity CLI, Codex CLI. **Not tested:** Claude Code and others |
 
 ## Cloud, sign-in needed
@@ -21,7 +21,7 @@ Nothing to install; a phone is enough.
 | Claude, ordinary chat | Free plan not tested | **Works** | First open up **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)) |
 | Gemini, task mode | Free plan not tested | **Partly** | If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153). Asks before each step, and may refuse some |
 | Manus | [Free daily credits](https://help.manus.im/en/articles/11985189) | **Works** | Found and fixed a small fault by itself, with three commands in 22 seconds. Each task has [a computer of its own with networking](https://manus.im/blog/manus-sandbox) |
-| Meta Muse | [Free for most uses](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/) | Not tested | Says that it has `curl` on its cloud computer. A second agent must approve what goes to the internet, and may refuse. Being rolled out country by country |
+| Meta Muse | [Free for most uses](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/) | **Works** | Found and fixed a small fault by itself, with three commands in 8 seconds. A second agent approves what goes to the internet, and may refuse; in our test it did not. Being rolled out country by country |
 | GitHub Codespaces, with a command-line AI in it | [120 free core-hours a month](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) | Not tested | [Reaches the whole public internet](https://docs.github.com/en/codespaces/developing-in-a-codespace/connecting-to-a-private-network) |
 | ChatGPT Work, on the web | Paid | Not tested | Its code [reaches the internet](https://simonwillison.net/2026/Aug/30/understanding-chatgpt-work/) (a user's report) |
 | Codex cloud | Paid | Not tested | Turn on [Allow unrestricted internet access](https://learn.chatgpt.com/docs/environments/cloud-environments.md) in the environment |

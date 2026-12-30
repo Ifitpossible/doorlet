@@ -30,6 +30,21 @@ irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1 | i
 curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh | sh
 ```
 
+**Would you rather be careful first?**
+
+- **Only let the AI look.** With `--read-only` it can read this folder, but it cannot run or change anything:
+
+  ```powershell
+  & ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only
+  ```
+
+  ```sh
+  curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh | sh -s -- --read-only
+  ```
+
+- **Do not run a script from the internet.** Download the program for your system and `SHA256SUMS` from [Releases](https://github.com/Ifitpossible/doorlet/releases), compare the checksum, and run it. You can also [verify where it was built, or build it yourself](#verify-and-build).
+- **See first [what it does on your computer](#what-it-does-on-your-computer)**, and [how it protects you](#how-it-protects-you).
+
 Then:
 
 1. The screen shows a sentence for your AI, a `URL` and a `CODE`. Type them into your chat, or send a photo, and say what you need help with. **A photo of the code is as good as the code: do not let others see it.**
@@ -48,6 +63,7 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 | ChatGPT, ordinary chat | Cloud | Yes | Works |
 | Claude, ordinary chat | Cloud | Yes | Works. Its settings must allow the [address of the tunnel](#tunnel-services), usually `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers |
 | Manus | Cloud | Yes | Works |
+| Meta Muse | Cloud | Yes | Works |
 | Gemini, task mode | Cloud | Yes | Partly: it pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
 | ChatGPT without signing in | Cloud | No | Does not work: it can search and look up web pages, but has no tool to run commands |
 | Gemini, ordinary chat | Cloud | Yes | Does not work: it has no tool to run commands or open an address |
@@ -86,8 +102,6 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 ```powershell
 & ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only C:\demo
 ```
-
-**You would rather not run a script from the internet?** Fair enough. Download the program for your system and `SHA256SUMS` from [Releases](https://github.com/Ifitpossible/doorlet/releases), compare the checksum, and run it. You can also verify where it was built, or build it yourself: see below.
 
 ### Tunnel services
 

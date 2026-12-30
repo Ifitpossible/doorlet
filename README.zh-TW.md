@@ -30,6 +30,21 @@ irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1 | i
 curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh | sh
 ```
 
+**想先保守一點？**
+
+- **只讓 AI 看。** 加上 `--read-only`，它只能讀這個資料夾，不能執行指令，也不能改任何東西：
+
+  ```powershell
+  & ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only
+  ```
+
+  ```sh
+  curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh | sh -s -- --read-only
+  ```
+
+- **不直接執行網路上的指令檔。** 從 [Releases](https://github.com/Ifitpossible/doorlet/releases) 下載對應的執行檔與 `SHA256SUMS`，比對後直接執行；也可以[驗證檔案從哪裡來，或自己編譯](#驗證與編譯)。
+- **先看[它會在你的電腦上做什麼](#它會在你的電腦上做什麼)**，以及[安全設計](#安全設計)。
+
 接著：
 
 1. 畫面出現一句給 AI 的話、`URL` 與 `CODE`。拍照或輸入給你的 AI，再說你想解決什麼問題。**照片等於配對碼，不要給其他人看到。**
@@ -48,6 +63,7 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | ChatGPT 一般聊天 | 雲端 | 要 | 可以 |
 | Claude 一般聊天 | 雲端 | 要 | 可以。設定裡要允許[通道的網址](#通道服務)，通常是 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站 |
 | Manus | 雲端 | 要 | 可以 |
+| Meta Muse | 雲端 | 要 | 可以 |
 | Gemini 任務模式 | 雲端 | 要 | 部分可以：能配對並執行指令。連不到時，請在 Task settings 開啟 [Network access for remote computer](https://support.google.com/gemini/answer/18789153)；Gemini 會要你逐步允許，也可能自己拒絕某些步驟 |
 | ChatGPT 未登入 | 雲端 | 不用 | 不行：它能搜尋和查網頁，但沒有工具可以執行指令 |
 | Gemini 一般聊天 | 雲端 | 要 | 不行：它沒有工具可以執行指令或打開網址 |
@@ -86,8 +102,6 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 ```powershell
 & ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only C:\demo
 ```
-
-**不想直接執行網路上的指令檔？** 這很合理。從 [Releases](https://github.com/Ifitpossible/doorlet/releases) 下載對應的執行檔與 `SHA256SUMS`，比對後直接執行，或用下方方法驗證來源、自行編譯。
 
 ### 通道服務
 
