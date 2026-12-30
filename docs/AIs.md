@@ -49,7 +49,7 @@ Run them on a computer of your own. If you do not mind installing such a tool on
 
 ## Probably not
 
-- **Microsoft Copilot chat**: it runs code, but [a user's report](https://techcommunity.microsoft.com/discussions/microsoft-copilot/urls-not-accessible-when-running-python-script-in-sandbox/4542482) says that its sandbox blocks addresses.
+- **Microsoft Copilot chat**: it runs code, but [a user's report about a Microsoft agent](https://techcommunity.microsoft.com/discussions/microsoft-copilot/urls-not-accessible-when-running-python-script-in-sandbox/4542482) says that the sandbox blocks addresses.
 - **Grok, ordinary chat**: it runs code; for the same tool in its API, the maker says [no access to external networks](https://docs.x.ai/docs/guides/tools/code-execution-tool).
 - **Google Jules**: [closes on 2026-12-31](https://jules.google/docs/changelog/).
 - **duck.ai**: nothing says that it can run commands.

@@ -49,7 +49,7 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 
 ## 大概不行
 
-- **Microsoft Copilot 聊天**：能執行程式，但[有使用者回報](https://techcommunity.microsoft.com/discussions/microsoft-copilot/urls-not-accessible-when-running-python-script-in-sandbox/4542482)它的沙盒會擋網址。
+- **Microsoft Copilot 聊天**：能執行程式，但[有使用者回報 Microsoft 的一個代理程式](https://techcommunity.microsoft.com/discussions/microsoft-copilot/urls-not-accessible-when-running-python-script-in-sandbox/4542482)，它的沙盒會擋網址。
 - **Grok 一般聊天**：能執行程式；官方說明 API 裡的同一個工具[不能連到外部網路](https://docs.x.ai/docs/guides/tools/code-execution-tool)。
 - **Google Jules**：[2026-12-31 停止服務](https://jules.google/docs/changelog/)。
 - **duck.ai**：沒有任何說明提到它能執行指令。
