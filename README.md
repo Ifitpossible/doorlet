@@ -48,7 +48,7 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 | ChatGPT, ordinary chat | Cloud | Yes | Works |
 | Claude, ordinary chat | Cloud | Yes | Works. Its settings must allow `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers |
 | Manus | Cloud | Yes | Works |
-| Gemini, task mode | Cloud | Yes | Pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
+| Gemini, task mode | Cloud | Yes | Partly: it pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
 | ChatGPT without signing in | Cloud | No | Does not work: it can search and look up web pages, but has no tool to run commands |
 | Gemini, ordinary chat | Cloud | Yes | Does not work: it has no tool to run commands or open an address |
 | opencode with its free models | Local | **No** | Works, but free use is limited |
@@ -74,7 +74,7 @@ It does not work on phones and tablets, in WSL 1, on networks that only let you 
 |---|---|
 | `--read-only` | The AI can only read this folder, and cannot run commands |
 | `--minutes 30` | How long the connection may last after pairing; 60 if not given |
-| `--via cloudflare` | Use Cloudflare's tunnel instead. If `cloudflared` is missing, it is downloaded (about 50 MB) after you agree |
+| `--via cloudflare` | Use Cloudflare's tunnel instead. **Better not at the moment** (2026-12-30): a new address may need many minutes until it works, so the code runs out first. [Cloudflare knows and is working on it](https://github.com/cloudflare/cloudflared/issues/1835). If `cloudflared` is missing, it is downloaded (about 50 MB) after you agree |
 | `FOLDER` | Comes last; the current folder if not given |
 
 With options:

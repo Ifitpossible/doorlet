@@ -8,8 +8,8 @@ The computer that needs help **never needs a sign-in**. "Sign-in" below is about
 
 | | No sign-in | Sign-in needed |
 |---|---|---|
-| **Cloud**: you chat in a browser or an app, and the AI has a computer of its own | None found | ChatGPT, Claude, Manus, Gemini task mode; probably Meta Muse and others |
-| **Local**: a tool that you install on a computer of yours | opencode; probably local models | Antigravity CLI, Codex CLI; probably Claude Code and others |
+| **Cloud**: you chat in a browser or an app, and the AI has a computer of its own | None found | **Tested:** ChatGPT, Claude, Manus, Gemini task mode. **Not tested:** Meta Muse and others |
+| **Local**: a tool that you install on a computer of yours | **Tested:** opencode. **Not tested:** local models | **Tested:** Antigravity CLI, Codex CLI. **Not tested:** Claude Code and others |
 
 ## Cloud, sign-in needed
 
@@ -19,9 +19,9 @@ Nothing to install; a phone is enough.
 |---|---|---|---|
 | ChatGPT, ordinary chat | Free plan not tested | **Works** |  |
 | Claude, ordinary chat | Free plan not tested | **Works** | First open up **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)) |
-| Gemini, task mode | Free plan not tested | **Partly** | Needs [Network access for remote computer](https://support.google.com/gemini/answer/18789153). Asks before each step, and may refuse some |
-| Manus | [Free daily credits](https://help.manus.im/en/articles/11985189) | **Works** | Found and fixed a small fault by itself, with three commands in half a minute. Each task has [a computer of its own with networking](https://manus.im/blog/manus-sandbox) |
-| Meta Muse | [Free for most uses](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/) | Not tested | Says that it has `curl` on its cloud computer. A second agent must approve what goes to the internet, and may refuse. It reaches one country after another |
+| Gemini, task mode | Free plan not tested | **Partly** | If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153). Asks before each step, and may refuse some |
+| Manus | [Free daily credits](https://help.manus.im/en/articles/11985189) | **Works** | Found and fixed a small fault by itself, with three commands in 22 seconds. Each task has [a computer of its own with networking](https://manus.im/blog/manus-sandbox) |
+| Meta Muse | [Free for most uses](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/) | Not tested | Says that it has `curl` on its cloud computer. A second agent must approve what goes to the internet, and may refuse. Being rolled out country by country |
 | GitHub Codespaces, with a command-line AI in it | [120 free core-hours a month](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) | Not tested | [Reaches the whole public internet](https://docs.github.com/en/codespaces/developing-in-a-codespace/connecting-to-a-private-network) |
 | ChatGPT Work, on the web | Paid | Not tested | Its code [reaches the internet](https://simonwillison.net/2026/Aug/30/understanding-chatgpt-work/) (a user's report) |
 | Codex cloud | Paid | Not tested | Turn on [Allow unrestricted internet access](https://learn.chatgpt.com/docs/environments/cloud-environments.md) in the environment |
@@ -39,7 +39,7 @@ We found none. ChatGPT without signing in was tested: it has no tool to run comm
 
 | AI | Cost | Tested | Notes |
 |---|---|---|---|
-| **opencode** with its free models | [Free, "No account needed"](https://opencode.ai/) | **Works** | Tested on Linux through the tunnel, with Big Pickle and DeepSeek V4.1 Flash; two others were out of order that day. Free use is limited: on another network it was used up before our first question. The models change often, and some, Big Pickle too, [may use what you send to improve the model](https://opencode.ai/docs/zen/) |
+| **opencode** with its free models | [Free, "No account needed"](https://opencode.ai/) | **Works** | Tested on Linux through the tunnel, with Big Pickle and DeepSeek V4.1 Flash; two others were out of order that day. Free use is limited: on a Windows computer in another network, six models refused our first question with "Free usage limit reached". The models change often, and some, Big Pickle too, [may use what you send to improve the model](https://opencode.ai/docs/zen/) |
 | A local model (Ollama, LM Studio) with opencode, [Cline](https://docs.cline.bot/joining-replit.md) or [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli) | Free | Not tested | Needs a strong computer. Small models may not manage the steps |
 
 If you do not mind installing such a tool on the computer that needs help, you can also use it there directly, without doorlet.
@@ -48,8 +48,8 @@ If you do not mind installing such a tool on the computer that needs help, you c
 
 | AI | Cost | Tested | Notes |
 |---|---|---|---|
-| Antigravity CLI (`agy`) | [Free with a quota](https://antigravity.google/pricing) | **Works** | Tested on Windows, on the same computer without a tunnel |
-| Codex CLI | Free plan not tested | **Works** | Tested the same way: 0.180 on Windows, with its sandbox off (`danger-full-access`). With a sandbox, first [allow network access](https://developers.openai.com/codex/agent-approvals-security.md); in the one of 0.177 no shell started |
+| Antigravity CLI (`agy`) | [Free with a quota](https://antigravity.google/pricing) | **Works** without a tunnel | Tested on Windows, with doorlet on the same computer |
+| Codex CLI | Free plan not tested | **Works** without a tunnel | Tested the same way: 0.180 on Windows, with its sandbox off (`danger-full-access`). With a sandbox, first [allow network access](https://developers.openai.com/codex/agent-approvals-security.md). With the sandbox of version 0.177, no command would run |
 | Claude Code | [Subscription, from $20 a month](https://claude.com/pricing), or an API key | Not tested |  |
 | ChatGPT Work, in the desktop app | [On every plan, also Free](https://openai.com/index/chatgpt-for-your-most-ambitious-work/) | Not tested | We found no clear word on its network in the free plan |
 
