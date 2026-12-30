@@ -14,7 +14,7 @@
 
 <img src="assets/demo.zh-TW.gif" alt="五個步驟：在電腦上執行一行指令、把畫面上的文字給你的 AI、輸入 AI 告訴你的 6 位數、看 AI 找出並修好問題、按 Ctrl+C 結束連線。">
 
-*依一次真實的連線重播，省略等待時間，畫面文字是 v0.4.1 的；網址、配對碼、數字和電腦名稱都換過。*
+*依一次真實的連線重播，省略等待時間，畫面文字是 v0.5.0 的；網址、配對碼、數字和電腦名稱都換過。*
 
 在要除錯的電腦上打開終端機，切換到想處理的資料夾：
 
@@ -202,7 +202,7 @@ gh attestation verify doorlet-linux-amd64 --repo Ifitpossible/doorlet
 用 `go.mod` 指定的 Go 版本自行編譯，應得到相同的校驗碼：
 
 ```sh
-VERSION=v0.4.1 ./build.sh
+VERSION=v0.5.0 ./build.sh
 ```
 
 測試：`go test ./...`。經過真實網路的測試：`go test -tags tunnel -run TestReal -v .`
