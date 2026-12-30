@@ -70,7 +70,30 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 | opencode with its free models | Local | **No** | Works, but free use is limited |
 | Antigravity CLI, Codex CLI | Local | Yes | Work; tested on one computer, without a tunnel |
 
-**Cloud**: you chat in a browser or an app. **Local**: a tool that you install on another computer of yours. "Sign-in" is about the AI; the computer that needs help never needs one. More AIs, free and paid: **[the full list](docs/AIs.md)**. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.
+- **Cloud**: you chat in a browser or an app, and the AI connects from a computer of its own. A phone is enough for you.
+- **Local**: the AI tool is installed on **your own computer**. doorlet is the bridge that lets it work on **the other computer**, the one that needs help. Good when you would rather not sign in or install an AI there.
+
+```
+your AI (in the cloud or on your own computer; signed in there) → tunnel service → doorlet (on the computer that needs help; no sign-in)
+```
+
+**Your AI is not in the table? Try it.** In theory, anything that can run `curl` and reach the `URL` can use doorlet. More AIs, free and paid: **[the full list](docs/AIs.md)**. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.
+
+### When you do not need doorlet
+
+- **You do not mind signing in to your AI on that computer.** Then use a tool such as Claude Code or Codex CLI right there, with nothing in between.
+- **You do not want to sign in, but you do not mind installing an AI tool there.** The free models of [opencode](https://opencode.ai/) need no account, so it can debug that computer directly. It is the closest alternative to doorlet:
+
+| | doorlet | opencode, directly on that computer |
+|---|---|---|
+| Sign-in | None on that computer; most AIs need one on your side | None at all |
+| Which AI | The one you already use | The free models it offers at the time; they change often |
+| Limits | Those of your AI plan | Free, but limited: on one computer everything went through; on another we tried six models, and all of them refused our first question because the free use was spent |
+| To start | One command, then a 6-digit number | [Install it](https://opencode.ai/docs/) and choose a model. One command on macOS and Linux; on Windows with npm, or download the program yourself |
+| To remove | [Delete one cache folder](#remove-it) | `opencode uninstall`; you [delete the sessions and settings yourself](https://opencode.ai/docs/cli/) |
+| Who sees the content | The tunnel service and your AI | The provider of the model, without a tunnel; some [use it to improve the model](https://opencode.ai/docs/zen/) |
+
+If you already have an AI that you like, use doorlet. If you have no AI account at all, or do not want a tunnel, try opencode first.
 
 ### Which computers work
 

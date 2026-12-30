@@ -2,14 +2,14 @@
 
 [繁體中文](AIs.zh-TW.md) · [Back to doorlet](../README.md)
 
-The AI needs two things: it can **run commands of its own** (`curl` is enough), and those commands can **reach any address on the internet**. Searching the web or opening a page is not enough. Many chat AIs can run code, but we found few that let that code reach any address. One reason: planted instructions could otherwise make it [send your data away](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk).
+The AI needs two things: it can **run commands of its own** (`curl` is enough), and those commands can **reach any address on the internet**. In theory, anything that can do both can use doorlet, also if it is not in this list. Searching the web or opening a page is not enough. Many chat AIs can run code, but we found few that let that code reach any address. One reason: planted instructions could otherwise make it [send your data away](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk).
 
 The computer that needs help **never needs a sign-in**. "Sign-in" below is about the AI, on your own phone or computer. As of 2026-12-30; plans and prices change often.
 
 | | No sign-in | Sign-in needed |
 |---|---|---|
 | **Cloud**: you chat in a browser or an app, and the AI has a computer of its own | None found | **Tested:** ChatGPT, Claude, Manus, Meta Muse, Gemini task mode. **Not tested:** others below |
-| **Local**: a tool that you install on a computer of yours | **Tested:** opencode. **Not tested:** local models | **Tested:** Antigravity CLI, Codex CLI. **Not tested:** Claude Code and others |
+| **Local**: a tool on your own computer, with doorlet as the bridge to the other computer, the one that needs help | **Tested:** opencode. **Not tested:** local models | **Tested:** Antigravity CLI, Codex CLI. **Not tested:** Claude Code and others |
 
 ## Cloud, sign-in needed
 
@@ -42,7 +42,7 @@ We found none. ChatGPT without signing in was tested: it has no tool to run comm
 | **opencode** with its free models | [Free, "No account needed"](https://opencode.ai/) | **Works** | Tested on Linux through the tunnel, with Big Pickle and DeepSeek V4.1 Flash; two others were out of order that day. Free use is limited: on a Windows computer in another network, six models refused our first question with "Free usage limit reached". The models change often, and some, Big Pickle too, [may use what you send to improve the model](https://opencode.ai/docs/zen/) |
 | A local model (Ollama, LM Studio) with opencode, [Cline](https://docs.cline.bot/joining-replit.md) or [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli) | Free | Not tested | Needs a strong computer. Small models may not manage the steps |
 
-If you do not mind installing such a tool on the computer that needs help, you can also use it there directly, without doorlet.
+If you do not mind installing such a tool on the computer that needs help, you can also use it there directly, without doorlet. The two ways compared: [When you do not need doorlet](../README.md#when-you-do-not-need-doorlet).
 
 ## Local, sign-in needed
 

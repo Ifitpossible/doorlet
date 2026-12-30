@@ -2,14 +2,14 @@
 
 [English](AIs.md) · [回到 doorlet](../README.zh-TW.md)
 
-AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而且那些指令能**連到網路上的任何網址**。只能搜尋或開網頁的不夠。很多聊天 AI 能執行程式，但我們找到的裡面，很少能讓程式連到任何網址。原因之一是避免藏在內容裡的指令[把你的資料傳出去](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk)。
+AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而且那些指令能**連到網路上的任何網址**。理論上，做得到這兩點的都能用，不在這份清單上也一樣。只能搜尋或開網頁的不夠。很多聊天 AI 能執行程式，但我們找到的裡面，很少能讓程式連到任何網址。原因之一是避免藏在內容裡的指令[把你的資料傳出去](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk)。
 
 需要除錯的電腦**永遠不必登入**；下面說的「登入」是指 AI，在你自己的手機或電腦上。資料日期 2026-12-30，方案和價格常會變。
 
 | | 不用登入 | 需要登入 |
 |---|---|---|
 | **雲端**：在瀏覽器或 App 裡聊天，AI 有自己的電腦 | 沒有找到 | **實測過**：ChatGPT、Claude、Manus、Meta Muse、Gemini 任務模式。**還沒測**：下面的其他幾種 |
-| **本地**：裝在你自己電腦上的工具 | **實測過**：opencode。**還沒測**：本地模型 | **實測過**：Antigravity CLI、Codex CLI。**還沒測**：Claude Code 等 |
+| **本地**：裝在你自己電腦上的工具，用 doorlet 當橋，操作另一台需要除錯的電腦 | **實測過**：opencode。**還沒測**：本地模型 | **實測過**：Antigravity CLI、Codex CLI。**還沒測**：Claude Code 等 |
 
 ## 雲端，需要登入
 
@@ -42,7 +42,7 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 | **opencode**，用它的免費模型 | [免費，官方寫明「No account needed」](https://opencode.ai/) | **可以** | 在 Linux 上經過通道測過 Big Pickle 和 DeepSeek V4.1 Flash；另外兩個當天故障。免費使用有額度：在另一個網路的 Windows 電腦上，6 個模型第一次提問就回「Free usage limit reached」。免費模型常更換，有些（包括 Big Pickle）[可能會用你的內容改進模型](https://opencode.ai/docs/zen/) |
 | 本地模型（Ollama、LM Studio）配上 opencode、[Cline](https://docs.cline.bot/joining-replit.md) 或 [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli) | 免費 | 還沒測 | 電腦要夠力。小模型不一定做得完這些步驟 |
 
-如果你不介意在需要除錯的電腦上安裝這種工具，也可以直接在那裡用，不需要 doorlet。
+如果你不介意在需要除錯的電腦上安裝這種工具，也可以直接在那裡用，不需要 doorlet。兩種做法的比較：[什麼時候不需要 doorlet](../README.zh-TW.md#什麼時候不需要-doorlet)。
 
 ## 本地，需要登入
 
