@@ -18,10 +18,10 @@
 
 在要除錯的電腦上打開終端機，切換到想處理的資料夾：
 
-**Windows（PowerShell）**
+**Windows**（cmd、PowerShell、Git Bash 都用這一行）
 
 ```powershell
-irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1 | iex
+powershell -c "irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1 | iex"
 ```
 
 **macOS / Linux**
@@ -35,7 +35,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 - **只讓 AI 看。** 加上 `--read-only`，它只能讀這個資料夾，不能執行指令，也不能改任何東西：
 
   ```powershell
-  & ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only
+  powershell -c "& ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only"
   ```
 
   ```sh
@@ -109,9 +109,11 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 
 | | 需要 |
 |---|---|
-| Windows | Windows 10 或 Server 2016 以上，Intel、AMD、ARM 都可以；PowerShell 5.1 或 7 |
-| macOS | macOS 13 以上，Apple 或 Intel 晶片 |
+| Windows | Windows 10 或 Server 2016 以上，Intel、AMD、ARM 都可以；cmd、PowerShell 5.1 或 7、Git Bash 都行，PowerShell ISE 不行 |
+| macOS | macOS 13 以上，Apple 或 Intel 晶片；內建的「終端機」就可以 |
 | Linux | 核心 3.2 以上，x86 或 ARM，要有 `curl` 或 `wget`。沒有 `curl` 時：`wget -qO- https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh \| sh` |
+
+終端機也從輸入那一行測到按 `Ctrl+C`：Windows 的 cmd、PowerShell 5.1 與 7、Git Bash，macOS 的 zsh，Linux 的 bash、zsh、fish、dash 與 tmux。斷線後都會回到原本的終端機。
 
 由程式自動從下載測到斷線：Windows Server 2022 與 2025、ARM 版 Windows 11、macOS 15 與 26、Ubuntu 22.04 與 24.04。另外在容器裡測過 17 種 Linux 版本（從 CentOS 7、Alpine 到 Ubuntu 26.04），但沒有經過通道。目前真人只在 Windows 11 上用過。
 
@@ -133,7 +135,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only C:\demo
+powershell -c "& ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only C:\demo"
 ```
 
 ### 通道服務
@@ -174,6 +176,12 @@ doorlet 不安裝任何東西，也不改設定：沒有 `PATH`、登錄檔、�
 
 ```powershell
 Remove-Item -Recurse "$env:LOCALAPPDATA\doorlet"
+```
+
+cmd：
+
+```bat
+rmdir /s "%LOCALAPPDATA%\doorlet"
 ```
 
 ```sh

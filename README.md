@@ -18,10 +18,10 @@ Let your AI debug a computer for a while, **without signing in to anything there
 
 On the computer that needs help, open a terminal and go to the folder you want to work in.
 
-**Windows (PowerShell)**
+**Windows** (the same line in cmd, PowerShell and Git Bash)
 
 ```powershell
-irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1 | iex
+powershell -c "irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1 | iex"
 ```
 
 **macOS / Linux**
@@ -35,7 +35,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 - **Only let the AI look.** With `--read-only` it can read this folder, but it cannot run or change anything:
 
   ```powershell
-  & ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only
+  powershell -c "& ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only"
   ```
 
   ```sh
@@ -109,9 +109,11 @@ If you already have an AI that you like, use doorlet. If you have no AI account 
 
 | | Needs |
 |---|---|
-| Windows | Windows 10 or Server 2016 and later, on Intel, AMD or ARM. PowerShell 5.1 or 7 |
-| macOS | macOS 13 and later, on Apple or Intel chips |
+| Windows | Windows 10 or Server 2016 and later, on Intel, AMD or ARM. In cmd, PowerShell 5.1 or 7, or Git Bash; not in PowerShell ISE |
+| macOS | macOS 13 and later, on Apple or Intel chips; the built-in Terminal is fine |
 | Linux | Kernel 3.2 and later, on x86 or ARM, with `curl` or `wget`. Without `curl`: `wget -qO- https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh \| sh` |
+
+Checked in these terminals, from typing the line to `Ctrl+C`: cmd, PowerShell 5.1 and 7 and Git Bash on Windows, zsh on macOS, and bash, zsh, fish, dash and tmux on Linux. Each time you are back in your own terminal afterwards.
 
 Checked by a program, from the download to the end of a session: Windows Server 2022 and 2025, Windows 11 on ARM, macOS 15 and 26, Ubuntu 22.04 and 24.04. The same without the tunnel: 17 more Linux versions in containers, from CentOS 7 and Alpine to Ubuntu 26.04. Used by people so far: Windows 11 only.
 
@@ -133,7 +135,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 ```
 
 ```powershell
-& ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only C:\demo
+powershell -c "& ([scriptblock]::Create((irm https://github.com/Ifitpossible/doorlet/releases/latest/download/run.ps1))) --read-only C:\demo"
 ```
 
 ### Tunnel services
@@ -174,6 +176,12 @@ doorlet installs nothing and changes no settings: no `PATH`, no registry, no ser
 
 ```powershell
 Remove-Item -Recurse "$env:LOCALAPPDATA\doorlet"
+```
+
+In cmd:
+
+```bat
+rmdir /s "%LOCALAPPDATA%\doorlet"
 ```
 
 ```sh
