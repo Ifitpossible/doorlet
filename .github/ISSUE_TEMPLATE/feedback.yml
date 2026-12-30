@@ -1,0 +1,44 @@
+name: How did it go?
+description: It worked, you got stuck, or you have an idea. One sentence is enough.
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everybody can read this page.** Please leave out the `URL` (it contains your public IP address), the `CODE`, passwords, and anything private from the computer. That counts for screenshots too.
+
+        Write it on a device of your own, so that you do not have to sign in on the computer that needed help.
+  - type: dropdown
+    id: step
+    attributes:
+      label: How far did you get?
+      options:
+        - It worked
+        - The first line did not run, or showed an error
+        - My AI could not connect
+        - I was not sure what to do with the 6-digit number
+        - It connected, and then something went wrong
+        - I did not try it, or I only have an idea
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: What happened?
+      description: What did you want to fix, and what was confusing or annoying?
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: The computer that needed help
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Something else
+  - type: input
+    id: ai
+    attributes:
+      label: Which AI?
+      placeholder: ChatGPT, ordinary chat

@@ -8,6 +8,8 @@
 
 > **雛形。** 只經過 AI 審查，沒有經過專業的獨立安全稽核。**配對後，AI 能做你在那個終端機能做的任何事。** 公司或學校的電腦請先取得許可；如果被資安系統擋下，請不要繞過。
 
+> **有人在電話或訊息裡向你要配對碼，或告訴你該輸入什麼數字？請停下來。** 那樣連進你電腦的會是他，不是你的 AI。配對碼只給你自己的 AI，數字也只會出現在你和它的對話裡。
+
 ## 使用
 
 <img src="assets/demo.zh-TW.gif" alt="五個步驟：在電腦上執行一行指令、把畫面上的文字給你的 AI、輸入 AI 告訴你的 6 位數、看 AI 找出並修好問題、按 Ctrl+C 結束連線。">
@@ -34,6 +36,8 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 2. AI 會在**你和它的對話裡**告訴你一組 **6 位數**，在電腦上輸入它，AI 才能動作。只輸入從對話裡看到的數字。
    - 電腦要你輸入數字，但 AI 說配對被拒絕，代表**有別人先用了配對碼**。按 `Ctrl+C` 重來。
 3. AI 執行的每一個指令都會完整顯示在畫面上。按 `Ctrl+C` 隨時斷線，正在執行的指令也會一併結束。
+
+**成功了，還是卡住了？** [請在這裡說一聲](https://github.com/Ifitpossible/doorlet/issues/new?template=feedback.zh-TW.yml)，一句話就夠。doorlet 不會回傳任何使用資料，你不說就沒有人知道。填寫需要 GitHub 帳號，而且所有人都看得到，請不要貼 `URL` 和 `CODE`。
 
 ### 哪些 AI 可以用
 
@@ -114,6 +118,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 - **AI 讀到的內容會進入對話紀錄**，由該 AI 服務保存。
 - **發布者的 GitHub 帳號被入侵。** 指令檔、校驗碼與執行檔都來自同一處。
 - **你的電腦已有惡意程式**，或有人能以你的帳號操作。
+- **有人說服你讓他連進來**，例如自稱客服的來電者。你把配對碼給他，再輸入他告訴你的數字，他就進來了。
 - 執行檔沒有 Windows 或 Apple 的開發者簽章，系統可能警告。
 - 在 macOS 與 Linux 上強制終止 doorlet（`kill -9`）時，執行中的指令可能留下。Windows 會自動結束。
 - 知道網址的人可以大量送出請求，讓連線變慢。

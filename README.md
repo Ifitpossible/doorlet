@@ -8,6 +8,8 @@ Let your AI debug a computer for a while, **without signing in to anything there
 
 > **Early version.** It was reviewed by AI only, not by a professional security audit. **Once paired, the AI can do anything that you can do in that terminal.** On a computer of your company or school, ask for permission first. If a security system blocks doorlet, do not work around it.
 
+> **Is a person asking you for the code, or telling you a number, by phone or in a chat? Stop.** That person would get into your computer, not your AI. The code is only for your own AI, and the number only comes from your own chat with it.
+
 ## Use
 
 <img src="assets/demo.en.gif" alt="The five steps: run one line on the computer, give the text on the screen to your AI, type the 6-digit number that the AI tells you, watch the AI find and fix the problem, press Ctrl+C to end the connection.">
@@ -34,6 +36,8 @@ Then:
 2. The AI tells you a **6-digit number in your own chat with it**. Type it on the computer. Before that, the AI can do nothing. Only type a number that you see in your own chat.
    - If the computer asks for a number but your AI says that pairing was refused, **somebody else used the code first**. Press `Ctrl+C` and start again.
 3. Every command the AI runs is shown in full on the screen. Press `Ctrl+C` at any time to disconnect; commands that are still running end too.
+
+**Did it work, or did you get stuck?** [Please say so here](https://github.com/Ifitpossible/doorlet/issues/new?template=feedback.yml); one sentence is enough. doorlet sends nothing back, so nobody knows unless you tell. It needs a GitHub account, and everybody can read it: leave out the `URL` and the `CODE`.
 
 ### Which AIs work
 
@@ -115,6 +119,7 @@ Environment variables: `DOORLET_CACHE` moves the cache, `DOORLET_BASE` changes w
 - **What the AI reads becomes part of the chat**, and is kept by that AI service.
 - **A break-in at the publisher's GitHub account.** The launcher, the checksums and the programs all come from there.
 - **Malware that is already on the computer**, or somebody who can act as your user.
+- **Somebody who talks you into it**, such as a caller who claims to be support. If you give a person the code and type the number they tell you, they are in.
 - The programs are not signed for Windows or macOS, so the system may warn you.
 - If doorlet is killed by force on macOS or Linux (`kill -9`), running commands may stay. Windows ends them.
 - Whoever knows the address can send many requests and slow the connection down.

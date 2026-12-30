@@ -1,0 +1,44 @@
+name: 用起來如何？
+description: 成功了、卡住了，或有想法，都可以說。一句話就夠。
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **這一頁所有人都看得到。** 請不要貼 `URL`（裡面有你的對外 IP）、`CODE`、密碼，或那台電腦上的私人內容，截圖也一樣。
+
+        請用你自己的裝置填寫，不必在需要除錯的電腦上登入帳號。
+  - type: dropdown
+    id: step
+    attributes:
+      label: 你做到哪一步？
+      options:
+        - 成功了
+        - 第一行指令跑不起來，或出現錯誤
+        - AI 連不上
+        - 不知道 6 位數要怎麼處理
+        - 連上了，但後來出問題
+        - 還沒試，或只是有想法
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: 發生了什麼事？
+      description: 你原本想解決什麼問題？哪裡看不懂或覺得麻煩？
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: 需要除錯的電腦
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - 其他
+  - type: input
+    id: ai
+    attributes:
+      label: 用哪一個 AI？
+      placeholder: ChatGPT 一般聊天
