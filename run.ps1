@@ -25,14 +25,22 @@
     if ($line.Count -ne 1) { throw "doorlet: no checksum for $name" }
     $want = ($line[0] -split '\s+')[0]
 
+    # Not Get-FileHash: Windows PowerShell cannot find it when PowerShell 7 is among
+    # the programs that started it.
+    function Get-Sum($path) {
+        $file = [IO.File]::OpenRead($path)
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { ([BitConverter]::ToString($sha.ComputeHash($file)) -replace '-').ToLower() } finally { $sha.Dispose(); $file.Dispose() }
+    }
+
     New-Item -ItemType Directory -Force -Path $cache | Out-Null
     $program = Join-Path $cache $name
-    if (-not (Test-Path $program) -or (Get-FileHash -Algorithm SHA256 $program).Hash -ne $want) {
+    if (-not (Test-Path $program) -or (Get-Sum $program) -ne $want) {
         Write-Host "Downloading doorlet $version from $base ..."
         $new = Join-Path $cache ([Guid]::NewGuid().ToString() + '.new')
         try {
             Invoke-WebRequest -UseBasicParsing -Uri "$base/$name" -OutFile $new
-            if ((Get-FileHash -Algorithm SHA256 $new).Hash -ne $want) {
+            if ((Get-Sum $new) -ne $want) {
                 throw 'doorlet: the download does not match its checksum; nothing was run'
             }
             Move-Item -Force $new $program

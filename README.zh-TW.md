@@ -43,7 +43,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 `URL` 就有給 AI 看的說明。
 
-| | 實測（2026-12-29） |
+| | 實測（2026-12-29、30） |
 |---|---|
 | ChatGPT 一般聊天（GPT-6.2 Sol） | 可以 |
 | ChatGPT 未登入 | 不行：它能搜尋和查網頁，但沒有工具可以執行指令 |
@@ -51,7 +51,21 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | Gemini 一般聊天 | 不行：它沒有工具可以執行指令或打開網址 |
 | Claude 一般聊天 | 可以。設定裡要允許 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站 |
 
-其他 AI 還沒測過。不確定時，直接請它試；連不到的 AI 應該會告訴你。如果它說連上了，你的電腦卻沒有要你輸入數字，那就是它編的。
+| opencode，用它的免費模型，**完全不用帳號** | 可以。它在你另一台電腦的終端機裡執行 |
+
+更多 AI（要不要帳號、免費或付費）：**[完整清單](docs/AIs.zh-TW.md)**。不確定時，直接請它試；連不到的 AI 應該會告訴你。如果它說連上了，你的電腦卻沒有要你輸入數字，那就是它編的。
+
+### 哪些電腦可以用
+
+| | 需要 |
+|---|---|
+| Windows | Windows 10 或 Server 2016 以上，Intel、AMD、ARM 都可以；PowerShell 5.1 或 7 |
+| macOS | macOS 13 以上，Apple 或 Intel 晶片 |
+| Linux | 核心 3.2 以上，x86 或 ARM，要有 `curl` 或 `wget`。沒有 `curl` 時：`wget -qO- https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh \| sh` |
+
+由程式自動從下載測到斷線：Windows Server 2022 與 2025、ARM 版 Windows 11、macOS 15 與 26、Ubuntu 22.04 與 24.04。另外在容器裡測過 17 種 Linux 版本（從 CentOS 7、Alpine 到 Ubuntu 26.04），但沒有經過通道。目前真人只在 Windows 11 上用過。
+
+不能用的情況：手機和平板、WSL 1、只能經由代理伺服器（proxy）上網的網路，以及只准執行已簽章或已核准程式的電腦。
 
 ### 選項
 
@@ -84,6 +98,20 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 | 不會 | 開機自動啟動、自行要求管理員權限、自動更新、自動換一家通道服務 |
 
 快取資料夾是 `~/.cache/doorlet`（有設定 `XDG_CACHE_HOME` 則依其位置），Windows 是 `%LOCALAPPDATA%\doorlet`。刪掉它就完全移除。
+
+### 移除
+
+doorlet 不安裝任何東西，也不改設定：沒有 `PATH`、登錄檔、服務、開機啟動或防火牆規則，所以沒有東西要改回來。斷線之後，刪掉快取資料夾就好，可以手動刪，或執行一行指令：
+
+```powershell
+Remove-Item -Recurse "$env:LOCALAPPDATA\doorlet"
+```
+
+```sh
+rm -r ~/.cache/doorlet
+```
+
+**AI 改過的東西會留著。** 想復原的話，請在斷線前叫 AI 改回來；它執行過的指令都列在畫面上。
 
 環境變數：`DOORLET_CACHE` 改變快取位置，`DOORLET_BASE` 改變啟動指令檔的下載來源（仍須符合校驗碼），`DOORLET_SESSION` 改變 AI 端 token 檔的位置。
 

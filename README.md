@@ -43,7 +43,7 @@ Then:
 
 The AI must be able to run commands of its own and reach the internet. It needs nothing but `curl`: the `URL` itself opens with instructions for the AI.
 
-| | Tested on 2026-12-29 |
+| | Tested on 2026-12-29 and 30 |
 |---|---|
 | ChatGPT, ordinary chat (GPT-6.2 Sol) | Works |
 | ChatGPT without signing in | Does not work: it can search and look up web pages, but has no tool to run commands |
@@ -51,7 +51,21 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 | Gemini, task mode | Pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
 | Gemini, ordinary chat | Does not work: it has no tool to run commands or open an address |
 
-Others are untested. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.
+| opencode with its free model, **without any account** | Works. It runs in the terminal of another computer of yours |
+
+More AIs, with and without an account, free and paid: **[the full list](docs/AIs.md)**. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.
+
+### Which computers work
+
+| | Needs |
+|---|---|
+| Windows | Windows 10 or Server 2016 and later, on Intel, AMD or ARM. PowerShell 5.1 or 7 |
+| macOS | macOS 13 and later, on Apple or Intel chips |
+| Linux | Kernel 3.2 and later, on x86 or ARM, with `curl` or `wget`. Without `curl`: `wget -qO- https://github.com/Ifitpossible/doorlet/releases/latest/download/run.sh \| sh` |
+
+Checked by a program, from the download to the end of a session: Windows Server 2022 and 2025, Windows 11 on ARM, macOS 15 and 26, Ubuntu 22.04 and 24.04. The same without the tunnel: 17 more Linux versions in containers, from CentOS 7 and Alpine to Ubuntu 26.04. Used by people so far: Windows 11 only.
+
+It does not work on phones and tablets, in WSL 1, on networks that only let you out through a web proxy, and where only signed or approved programs may run.
 
 ### Options
 
@@ -84,6 +98,20 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 | Never | Starts with the computer, asks for administrator rights, updates itself, or switches to another tunnel service by itself |
 
 The cache folder is `~/.cache/doorlet` (or under `XDG_CACHE_HOME`), and `%LOCALAPPDATA%\doorlet` on Windows. Delete it and doorlet is gone.
+
+### Remove it
+
+doorlet installs nothing and changes no settings: no `PATH`, no registry, no service, no autostart, no firewall rule. So there is nothing to set back. After the session has ended, delete the cache folder, by hand or with one line:
+
+```powershell
+Remove-Item -Recurse "$env:LOCALAPPDATA\doorlet"
+```
+
+```sh
+rm -r ~/.cache/doorlet
+```
+
+**What the AI changed stays.** If it should be undone, ask the AI before you disconnect. The list of its commands is on the screen.
 
 Environment variables: `DOORLET_CACHE` moves the cache, `DOORLET_BASE` changes where the launcher downloads from (the checksum must still match), and `DOORLET_SESSION` moves the token file on the AI's side.
 
