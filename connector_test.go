@@ -49,9 +49,9 @@ func TestConnectorSaysNothingAboutThisComputer(t *testing.T) {
 			t.Errorf("%s is not in the list", tool)
 		}
 	}
+	seen = strings.NewReplacer(`\n`, " ", `\\`, `\`).Replace(seen) // As the AI reads it.
 	host, _ := os.Hostname()
-	quoted, _ := json.Marshal(folder)
-	for _, secret := range []string{folder, strings.Trim(string(quoted), `"`), host, userName(), systemName(), strings.Fields(systemName())[0], shellName(), service.about} {
+	for _, secret := range []string{folder, host, userName(), systemName(), strings.Fields(systemName())[0], shellName(), service.about} {
 		if secret != "" && regexp.MustCompile(`(?i)(^|\W)`+regexp.QuoteMeta(secret)+`(\W|$)`).MatchString(seen) { // Not the "sh" in "shell".
 			t.Errorf("a stranger learns %q", secret)
 		}
@@ -110,7 +110,7 @@ func TestConnector(t *testing.T) {
 		t.Fatal("the number is not the right one")
 	}
 	refused("a stranger, after the pairing", "nope", "not valid")
-	if got := call("status", map[string]string{"session": session[1]}); !strings.Contains(got, "ABOUT") || !strings.Contains(got, "DESCRIPTION") || !strings.Contains(got, "HINT") {
+	if got := call("status", map[string]string{"session": session[1]}); !strings.Contains(got, "ABOUT") || !strings.Contains(got, "DESCRIPTION") || !strings.Contains(got, "HINT") || !strings.Contains(got, "remove this connector") {
 		t.Error(got)
 	}
 	if got := call("work", map[string]string{"what": "it", "session": session[1]}); !strings.Contains(got, "did it") || len(ran) != 1 || ran[0] != "it" {

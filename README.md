@@ -93,7 +93,7 @@ your AI (signed in, on your side) → tunnel service → doorlet (computer that 
 2. In a new chat with this connector, say what you need help with and give the AI the `CODE`. It tells you the 6-digit number; type it on the computer, as always.
 3. **Remove the connector afterwards.** The address works only for this session, and later it may belong to somebody else.
 
-The address is new each time, so you must do this each time. The code works for 5 minutes only: open the settings of your AI before you start doorlet. If the address changes in between, add the new one; you need no new code.
+The address is new each time, so you must do this each time. The code works for 5 minutes only: open the settings of your AI before you start doorlet. If the address changes in between, remove the old connector, add the new address, and go on **in the same chat**; you need no new code.
 
 Do not let an AI put the code or a command into a web address: addresses stay in logs, and opening one again may run the command twice.
 
