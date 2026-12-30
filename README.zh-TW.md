@@ -50,7 +50,6 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | Gemini 任務模式 | 可以配對並執行指令。連不到時，請在 Task settings 開啟 [Network access for remote computer](https://support.google.com/gemini/answer/18789153)；Gemini 會要你逐步允許，也可能自己拒絕某些步驟 |
 | Gemini 一般聊天 | 不行：它沒有工具可以執行指令或打開網址 |
 | Claude 一般聊天 | 可以。設定裡要允許 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站 |
-
 | opencode，用它的免費模型，**完全不用帳號** | 可以。它在你另一台電腦的終端機裡執行 |
 
 更多 AI（要不要帳號、免費或付費）：**[完整清單](docs/AIs.zh-TW.md)**。不確定時，直接請它試；連不到的 AI 應該會告訴你。如果它說連上了，你的電腦卻沒有要你輸入數字，那就是它編的。
@@ -99,9 +98,11 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 快取資料夾是 `~/.cache/doorlet`（有設定 `XDG_CACHE_HOME` 則依其位置），Windows 是 `%LOCALAPPDATA%\doorlet`。刪掉它就完全移除。
 
+環境變數：`DOORLET_CACHE` 改變快取位置，`DOORLET_BASE` 改變啟動指令檔的下載來源（仍須符合校驗碼），`DOORLET_SESSION` 改變 AI 端 token 檔的位置。
+
 ### 移除
 
-doorlet 不安裝任何東西，也不改設定：沒有 `PATH`、登錄檔、服務、開機啟動或防火牆規則，所以沒有東西要改回來。斷線之後，刪掉快取資料夾就好，可以手動刪，或執行一行指令：
+doorlet 不安裝任何東西，也不改設定：沒有 `PATH`、登錄檔、服務、開機啟動或防火牆規則，所以沒有東西要改回來。斷線之後，刪掉快取資料夾就好，可以手動刪，或執行一行指令（設定過 `DOORLET_CACHE` 或 `XDG_CACHE_HOME` 的話，要改成那個資料夾）：
 
 ```powershell
 Remove-Item -Recurse "$env:LOCALAPPDATA\doorlet"
@@ -112,8 +113,6 @@ rm -r ~/.cache/doorlet
 ```
 
 **AI 改過的東西會留著。** 想復原的話，請在斷線前叫 AI 改回來；它執行過的指令都列在畫面上。
-
-環境變數：`DOORLET_CACHE` 改變快取位置，`DOORLET_BASE` 改變啟動指令檔的下載來源（仍須符合校驗碼），`DOORLET_SESSION` 改變 AI 端 token 檔的位置。
 
 ## 安全設計
 

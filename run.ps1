@@ -33,7 +33,8 @@
         try { ([BitConverter]::ToString($sha.ComputeHash($file)) -replace '-').ToLower() } finally { $sha.Dispose(); $file.Dispose() }
     }
 
-    New-Item -ItemType Directory -Force -Path $cache | Out-Null
+    # The full path, because .NET has a current folder of its own.
+    $cache = (New-Item -ItemType Directory -Force -Path $cache).FullName
     $program = Join-Path $cache $name
     if (-not (Test-Path $program) -or (Get-Sum $program) -ne $want) {
         Write-Host "Downloading doorlet $version from $base ..."

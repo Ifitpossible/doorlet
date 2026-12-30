@@ -50,7 +50,6 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 | Claude, ordinary chat | Works. Its settings must allow `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers |
 | Gemini, task mode | Pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
 | Gemini, ordinary chat | Does not work: it has no tool to run commands or open an address |
-
 | opencode with its free model, **without any account** | Works. It runs in the terminal of another computer of yours |
 
 More AIs, with and without an account, free and paid: **[the full list](docs/AIs.md)**. If you are not sure, just ask your AI to try. If it says that it is connected but the computer never asked you for a number, it made that up.
@@ -99,9 +98,11 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 The cache folder is `~/.cache/doorlet` (or under `XDG_CACHE_HOME`), and `%LOCALAPPDATA%\doorlet` on Windows. Delete it and doorlet is gone.
 
+Environment variables: `DOORLET_CACHE` moves the cache, `DOORLET_BASE` changes where the launcher downloads from (the checksum must still match), and `DOORLET_SESSION` moves the token file on the AI's side.
+
 ### Remove it
 
-doorlet installs nothing and changes no settings: no `PATH`, no registry, no service, no autostart, no firewall rule. So there is nothing to set back. After the session has ended, delete the cache folder, by hand or with one line:
+doorlet installs nothing and changes no settings: no `PATH`, no registry, no service, no autostart, no firewall rule. So there is nothing to set back. After the session has ended, delete the cache folder, by hand or with one line (another folder if you set `DOORLET_CACHE` or `XDG_CACHE_HOME`):
 
 ```powershell
 Remove-Item -Recurse "$env:LOCALAPPDATA\doorlet"
@@ -112,8 +113,6 @@ rm -r ~/.cache/doorlet
 ```
 
 **What the AI changed stays.** If it should be undone, ask the AI before you disconnect. The list of its commands is on the screen.
-
-Environment variables: `DOORLET_CACHE` moves the cache, `DOORLET_BASE` changes where the launcher downloads from (the checksum must still match), and `DOORLET_SESSION` moves the token file on the AI's side.
 
 ## How it protects you
 
