@@ -18,9 +18,13 @@ import (
 )
 
 const (
-	dialLimit     = 10 * time.Second
-	openLimit     = 25 * time.Second // A server that says nothing must not keep us waiting.
-	maxForwarded  = 64
+	dialLimit    = 10 * time.Second
+	openLimit    = 25 * time.Second // A server that says nothing must not keep us waiting.
+	maxForwarded = 64
+)
+
+// Variables for the tests.
+var (
 	aliveInterval = 20 * time.Second
 	aliveLimit    = time.Minute // A shorter pause of the network does no harm.
 )
@@ -36,11 +40,12 @@ type sshService struct {
 	source string // Where the service itself publishes the key; empty if it does not.
 	port   uint32 // What to ask for; it means something else at each service.
 	url    *regexp.Regexp
-	header string // Without it, whatever looks like a browser gets a warning page.
-	moves  bool   // It may announce a new address while the tunnel is open.
-	note   string // What the person should know.
-	extra  bool   // Only used when asked for by name.
-	quick  bool   // It gives up when there is no answer after 5 seconds.
+	header string         // Without it, whatever looks like a browser gets a warning page.
+	moves  bool           // It may announce a new address while the tunnel is open.
+	ends   *regexp.Regexp // It says this at its time limit, but stays connected.
+	note   string         // What the person should know.
+	extra  bool           // Only used when asked for by name.
+	quick  bool           // It gives up when there is no answer after 5 seconds.
 }
 
 // In the order in which they are tried. The first and the last use port 443,
@@ -71,6 +76,7 @@ var sshServices = []sshService{
 		header: "serveo-skip-browser-warning: true",
 		note:   "It ends every 10 minutes, and then the address changes.",
 		quick:  true,
+		ends:   regexp.MustCompile(`forwarding for \S+ expired`),
 	},
 	{
 		name: "srv.us", by: "srv.us", server: "srv.us:22", user: "doorlet", port: 1,
@@ -126,6 +132,16 @@ var passingKey = sync.OnceValues(func() (ssh.Signer, error) {
 
 var errStrangeKey = errors.New("the tunnel server does not have the known key, so somebody may be in between; doorlet does not use it")
 
+var errSilent = fmt.Errorf("no answer in %d seconds", int(openLimit.Seconds()))
+
+// short keeps a server from filling the screen with its words.
+func short(err error) error {
+	if text := []rune(err.Error()); len(text) > 200 {
+		return errors.New(string(text[:200]) + " ...")
+	}
+	return err
+}
+
 func (s *sshService) dial(ctx context.Context) (*ssh.Client, error) {
 	signer, err := passingKey()
 	if err != nil {
@@ -163,11 +179,17 @@ func (s *sshService) dial(ctx context.Context) (*ssh.Client, error) {
 
 // open starts an anonymous tunnel to this address.
 func (s *sshService) open(ctx context.Context, address string) (*Tunnel, error) {
-	ctx, opened := context.WithTimeout(ctx, openLimit)
+	ctx, opened := context.WithTimeoutCause(ctx, openLimit, errSilent)
 	defer opened()
+	reason := func(err error) error {
+		if ctx.Err() != nil { // Then the error only says that we closed it.
+			return context.Cause(ctx)
+		}
+		return short(err)
+	}
 	client, err := s.dial(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("cannot reach %s: %w", s.by, err)
+		return nil, fmt.Errorf("cannot reach %s: %w", s.by, reason(err))
 	}
 	tunnel := &Tunnel{By: s.by, Note: s.note, Closed: make(chan struct{}), stop: func() { client.Close() }}
 	defer context.AfterFunc(ctx, func() { client.Close() })()
@@ -178,6 +200,7 @@ func (s *sshService) open(ctx context.Context, address string) (*Tunnel, error) 
 		close(tunnel.Closed)
 	}()
 	fail := func(err error) (*Tunnel, error) {
+		err = reason(err)
 		tunnel.Stop()
 		return nil, fmt.Errorf("%s did not open a tunnel: %w", s.by, err)
 	}
@@ -188,15 +211,14 @@ func (s *sshService) open(ctx context.Context, address string) (*Tunnel, error) 
 		first := ""
 		for lines := bufio.NewScanner(texts); lines.Scan(); {
 			url := s.url.FindString(lines.Text())
-			if url != "" && first == "" {
-				first = url
-				found <- url
-			}
-			if url != "" && url != first {
+			switch {
+			case first == "":
+				if url != "" {
+					first = url
+					found <- url
+				}
+			case s.moves && url != "" && url != first, s.ends != nil && s.ends.MatchString(lines.Text()):
 				client.Close() // Open again: then the person hears of the new address.
-			}
-			if first != "" && !s.moves {
-				break
 			}
 		}
 		_, _ = io.Copy(io.Discard, texts)

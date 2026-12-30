@@ -12,6 +12,8 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -26,6 +28,8 @@ type fakeService struct {
 	print  chan string
 	hangUp chan struct{}
 	seen   chan string // User and kind of login.
+	silent atomic.Bool // Answers no more requests, like a dead connection.
+	visits chan *ssh.ServerConn
 }
 
 func newFakeService(t *testing.T, refuse bool) *fakeService {
@@ -40,6 +44,7 @@ func newFakeService(t *testing.T, refuse bool) *fakeService {
 	f := &fakeService{
 		key: ssh.FingerprintSHA256(signer.PublicKey()), server: listener.Addr().String(),
 		print: make(chan string, 9), hangUp: make(chan struct{}), seen: make(chan string, 9),
+		visits: make(chan *ssh.ServerConn, 9),
 	}
 	config := &ssh.ServerConfig{PublicKeyCallback: func(c ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
 		f.seen <- c.User() + " " + key.Type()
@@ -54,12 +59,16 @@ func newFakeService(t *testing.T, refuse bool) *fakeService {
 			}
 			go func() {
 				defer connection.Close()
-				_, channels, requests, err := ssh.NewServerConn(connection, config)
+				secured, channels, requests, err := ssh.NewServerConn(connection, config)
 				if err != nil {
 					return
 				}
+				f.visits <- secured
 				go func() {
 					for request := range requests {
+						if f.silent.Load() {
+							continue
+						}
 						_ = request.Reply(request.Type == "tcpip-forward" && !refuse, nil)
 					}
 				}()
@@ -151,6 +160,67 @@ func TestSSHService(t *testing.T) {
 			t.Error("the old address stayed")
 		}
 	})
+	t.Run("closes when the service says that its time is over", func(t *testing.T) {
+		f := newFakeService(t, false)
+		service := f.service()
+		service.ends = sshServices[3].ends
+		f.print <- "Forwarding HTTP traffic from https://one.fake.example\n"
+		tunnel, err := service.open(t.Context(), "127.0.0.1:1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.print <- "Port forwarding for one.fake.example:80 expired: anonymous tunnels last 10 minutes\n"
+		if !closes(tunnel) {
+			t.Error("the dead tunnel stayed")
+		}
+	})
+	t.Run("closes when nothing answers any more", func(t *testing.T) {
+		interval, limit := aliveInterval, aliveLimit
+		defer func() { aliveInterval, aliveLimit = interval, limit }()
+		aliveInterval, aliveLimit = 20*time.Millisecond, 200*time.Millisecond
+		f := newFakeService(t, false)
+		f.print <- "https://one.fake.example\n"
+		tunnel, err := f.service().open(t.Context(), "127.0.0.1:1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(300 * time.Millisecond)
+		if tunnel.ended() {
+			t.Fatal("it closed a good connection")
+		}
+		f.silent.Store(true)
+		if !closes(tunnel) {
+			t.Error("the dead tunnel stayed")
+		}
+	})
+	t.Run("carries questions and answers", func(t *testing.T) {
+		site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			fmt.Fprintf(w, "%s to %s", body, r.Host)
+		}))
+		defer site.Close()
+		f := newFakeService(t, false)
+		f.print <- "https://one.fake.example\n"
+		tunnel, err := f.service().open(t.Context(), site.Listener.Addr().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tunnel.Stop()
+		visitor, requests, err := (<-f.visits).OpenChannel("forwarded-tcpip", ssh.Marshal(struct {
+			To     string
+			ToPort uint32
+			By     string
+			ByPort uint32
+		}{"localhost", 80, "192.0.2.1", 1234}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		go ssh.DiscardRequests(requests)
+		fmt.Fprint(visitor, "POST / HTTP/1.1\r\nHost: one.fake.example\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello")
+		if answer, err := io.ReadAll(visitor); err != nil || !strings.HasSuffix(string(answer), "hello to one.fake.example") {
+			t.Errorf("%q %v", answer, err)
+		}
+	})
 	t.Run("wrong key", func(t *testing.T) {
 		f := newFakeService(t, false)
 		service := f.service()
@@ -174,6 +244,28 @@ func TestSSHService(t *testing.T) {
 			t.Error(err)
 		}
 	})
+	t.Run("long words", func(t *testing.T) {
+		if text := short(errors.New(strings.Repeat("x", 100000))).Error(); len(text) > 210 {
+			t.Error(len(text))
+		}
+	})
+}
+
+// Whoever names one service gets no other, and srv.us is never used unasked.
+func TestWays(t *testing.T) {
+	for via, want := range map[string]string{
+		viaAuto: "pinggy.io tunnl.gg localhost.run serveo.net", "pinggy": "pinggy.io", "tunnl": "tunnl.gg",
+		"localhost.run": "localhost.run", "serveo": "serveo.net", "srv.us": "srv.us",
+	} {
+		ways, err := options{via: via}.ways(t.Context(), "127.0.0.1:1", nil, nil)
+		var names []string
+		for _, way := range ways {
+			names = append(names, way.by)
+		}
+		if got := strings.Join(names, " "); err != nil || got != want {
+			t.Errorf("--via %s uses %s (%v)", via, got, err)
+		}
+	}
 }
 
 // quick makes the pauses short, for one test.
@@ -192,7 +284,10 @@ func fakeWay(by string, opens *[]string, address func() string) way {
 			return nil, errors.New(by + " is down")
 		}
 		closed := make(chan struct{})
-		return &Tunnel{URL: url, By: by, Closed: closed, stop: func() { close(closed) }}, nil
+		return &Tunnel{URL: url, By: by, Closed: closed, stop: sync.OnceFunc(func() {
+			*opens = append(*opens, "-"+by)
+			close(closed)
+		})}, nil
 	}}
 }
 
@@ -214,7 +309,7 @@ func TestRoute(t *testing.T) {
 
 	r := route(fakeWay("a", &opens, down), fakeWay("b", &opens, func() string { return strange.URL }), fakeWay("c", &opens, good), fakeWay("d", &opens, good))
 	tunnel, err := r.first(t.Context())
-	if err != nil || tunnel.By != "c" || tunnel.Unseen || strings.Join(opens, "") != "abc" {
+	if err != nil || tunnel.By != "c" || tunnel.Unseen || strings.Join(opens, "") != "ab-bc" {
 		t.Fatal(tunnel, err, opens)
 	}
 	for _, want := range []string{"through a ...", "did not work here (a is down)", "through b ...", "does not lead to this computer", "through c ..."} {
@@ -223,9 +318,47 @@ func TestRoute(t *testing.T) {
 		}
 	}
 
-	// A network that blocks the address does not prove that it is wrong.
-	r = route(fakeWay("a", &opens, func() string { return "http://127.0.0.1:1" }), fakeWay("b", &opens, good))
-	if tunnel, err := r.first(t.Context()); err != nil || tunnel.By != "a" || !tunnel.Unseen || !strings.Contains(tunnel.carrier(), "could not check the address") {
+	// An address that cannot be checked is only used if no other one works: this
+	// network may block it, but it may also be dead.
+	blocked := func() string { return "http://127.0.0.1:1" }
+	r = route(fakeWay("a", &opens, blocked), fakeWay("b", &opens, down), fakeWay("c", &opens, good))
+	if tunnel, err := r.first(t.Context()); err != nil || tunnel.By != "c" || strings.Join(opens, "") != "abc-a" {
+		t.Error(tunnel, err, opens)
+	}
+	r = route(fakeWay("a", &opens, blocked), fakeWay("b", &opens, blocked), fakeWay("c", &opens, down))
+	if tunnel, err := r.first(t.Context()); err != nil || tunnel.By != "a" || !tunnel.Unseen || tunnel.ended() ||
+		strings.Join(opens, "") != "ab-bc" || !strings.Contains(tunnel.carrier(), "could not check the address") {
+		t.Error(tunnel, err, opens)
+	}
+	if tunnel, err := r.again(t.Context()); err != nil || tunnel.By != "a" {
+		t.Error("it does not go on where nothing can be checked:", tunnel, err)
+	}
+
+	// One that worked before, but does not answer now, is not good enough.
+	dead := false
+	r = route(fakeWay("a", &opens, func() string {
+		if dead {
+			return "http://127.0.0.1:1"
+		}
+		return ours.URL
+	}), fakeWay("b", &opens, good))
+	_, _ = r.first(t.Context())
+	dead = true
+	if tunnel, err := r.again(t.Context()); err == nil {
+		t.Error("it took a dead address:", tunnel)
+	}
+	r.trouble = time.Now().Add(-patience)
+	if tunnel, err := r.again(t.Context()); err != nil || tunnel.By != "b" {
+		t.Error(tunnel, err)
+	}
+
+	// One that closes while we look.
+	r = route(way{"a", func(context.Context) (*Tunnel, error) {
+		tunnel := &Tunnel{URL: ours.URL, By: "a", Closed: make(chan struct{}), stop: func() {}}
+		close(tunnel.Closed)
+		return tunnel, nil
+	}}, fakeWay("b", &opens, good))
+	if tunnel, err := r.first(t.Context()); err != nil || tunnel.By != "b" {
 		t.Error(tunnel, err)
 	}
 

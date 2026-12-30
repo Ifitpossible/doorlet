@@ -200,6 +200,15 @@ type Tunnel struct {
 	stop   func()
 }
 
+func (t *Tunnel) ended() bool {
+	select {
+	case <-t.Closed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Stop ends the tunnel and reports whether it is gone.
 func (t *Tunnel) Stop() bool {
 	t.stop()

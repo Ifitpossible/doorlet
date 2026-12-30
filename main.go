@@ -56,7 +56,7 @@ const (
 )
 
 // ways lists who may carry the traffic. Whoever names one service gets no other.
-func (chosen options) ways(ctx context.Context, address string, lines <-chan string) ([]way, error) {
+func (chosen options) ways(ctx context.Context, address string, lines <-chan string, say func(string)) ([]way, error) {
 	if chosen.via == viaCloudflare {
 		program, err := findCloudflared(ctx, func(question string) bool { return agree(ctx, lines, question) })
 		if err != nil {
@@ -67,7 +67,7 @@ func (chosen options) ways(ctx context.Context, address string, lines <-chan str
 			if err != nil {
 				return nil, err
 			}
-			fmt.Println("Waiting until Cloudflare publishes the new address; that can take 10 minutes ...")
+			say("Waiting until Cloudflare publishes the new address; that can take 10 minutes ...\n")
 			ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
 			defer cancel()
 			if err := waitForName(ctx, tunnel); err != nil {
@@ -140,12 +140,14 @@ func share(name string, chosen options) error {
 	defer server.Close()
 	go func() { _ = server.Serve(listener) }()
 
+	screen := newScreen(os.Stdout)
+	defer screen.flush()
 	tunnel := &Tunnel{URL: "http://" + address, Closed: make(chan struct{})}
 	var open func(context.Context) (*Tunnel, error) // Replaces a tunnel that closed.
 	if chosen.via != viaNothing {
 		var ways []way
-		if ways, err = chosen.ways(ctx, address, lines); err == nil {
-			route := &route{ways: ways, id: door.id, say: func(text string) { fmt.Print(text) }}
+		if ways, err = chosen.ways(ctx, address, lines, screen.say); err == nil {
+			route := &route{ways: ways, id: door.id, say: screen.say}
 			open = route.again
 			tunnel, err = route.first(ctx)
 		}
@@ -164,7 +166,6 @@ func share(name string, chosen options) error {
 	gate := newGate(time.Duration(chosen.minutes)*time.Minute, time.Now)
 	door.open(newHandler(service, gate, log))
 
-	screen := newScreen(os.Stdout)
 	text := invite(tunnel.URL, gate.Code) + "Your AI will be able to " + allowed + ".\n"
 	if chosen.readOnly {
 		text += "  Folder     " + clean(place) + "\n"
@@ -180,7 +181,6 @@ func share(name string, chosen options) error {
 	quiet := stopCommands()
 	stopped := chosen.via == viaNothing || tunnel.Stop()
 	screen.say("\n" + time.Now().Format("15:04:05") + " Disconnected: " + why + "\n")
-	screen.flush()
 	if !quiet {
 		return errors.New("a command may still be running; please end it yourself")
 	}
@@ -273,14 +273,15 @@ func (t *Tunnel) carrier() string {
 	return text
 }
 
-// reopen tries for a while to replace a tunnel that closed. The time only
-// limits when it may start another attempt: some services need long for one.
+// reopen tries for a while to replace a tunnel that closed, more and more
+// slowly, because a service may block who asks too often. The time only limits
+// when it may start another attempt: some services need long for one.
 func reopen(ctx context.Context, open func(context.Context) (*Tunnel, error), until time.Time) *Tunnel {
-	for {
+	for pause := reopenPause; ; pause = min(2*pause, 5*reopenPause) {
 		select {
 		case <-ctx.Done():
 			return nil
-		case <-time.After(reopenPause):
+		case <-time.After(pause):
 		}
 		if tunnel, err := open(ctx); err == nil {
 			return tunnel
@@ -362,7 +363,15 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel
 			if fresh == nil {
 				return "the tunnel closed, and no new one could be opened."
 			}
+			same := fresh.URL == (*tunnel).URL
 			*tunnel, closed, opened = fresh, fresh.Closed, time.Now()
+			if same {
+				say("The connection is back, at the same address. Just go on.\n")
+				if last == waitingForNumber {
+					ask()
+				}
+				continue
+			}
 			if last == waitingForCode {
 				say("The address is new; the code is the same.\n" + invite(fresh.URL, gate.Code) + fresh.carrier())
 				continue

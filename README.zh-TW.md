@@ -91,7 +91,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 ### 通道服務
 
-通道服務會暫時給你的電腦一個公開網址，AI 才連得到。下面這些都不用帳號，也不用安裝。**doorlet 會依序試前四個**，畫面會顯示現在用的是哪一個。通道中斷時，先花一分鐘重試同一個，再換別的。這時把畫面上的新網址告訴 AI 就好，不需要新的配對碼。
+通道服務會暫時給你的電腦一個公開網址，AI 才連得到。下面這些都不用帳號，只有 Cloudflare 要另外下載程式。**doorlet 會依序試前四個**，畫面會顯示現在用的是哪一個。通道中斷時，先花一分鐘重試同一個，再換別的。這時把畫面上的新網址告訴 AI 就好，不需要新的配對碼。
 
 | `--via` | 服務 | 連接埠 | 要知道的事 |
 |---|---|---|---|
@@ -100,7 +100,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 | `localhost.run` | [localhost.run](https://localhost.run/) | 22 | 使用中可能會換網址 |
 | `serveo` | [serveo.net](https://serveo.net/) | 443 | **每 10 分鐘**換一次網址 |
 | `srv.us` | [srv.us](https://srv.us/) | 22 | 指定時才會用：它沒有公布用來證明身分的金鑰 |
-| `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | 指定時才會用：你同意後才下載 `cloudflared`（約 50 MB）。目前（2026-12-30）新網址可能要等 10 分鐘才會通（[Cloudflare 正在處理](https://github.com/cloudflare/cloudflared/issues/1835)），通了才會顯示配對碼 |
+| `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | 指定時才會用：你同意後才下載 `cloudflared`（約 50 MB）。目前（2026-12-30）新網址可能要等 10 分鐘才會通，斷線重連時也一樣（[Cloudflare 正在處理](https://github.com/cloudflare/cloudflared/issues/1835)），通了才會顯示配對碼 |
 
 如果你的 AI 只能連到指定的網站，要允許正在使用的那一個：`*.free.pinggy.net`、`*.tunnl.gg`、`*.lhr.life` 或 `*.serveousercontent.com`。
 
@@ -112,7 +112,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 | | |
 |---|---|
-| 連線到 | `github.com`（只在下載時）、一個[通道服務](#通道服務)，以及自己的新網址（連一次，確認能不能用）。doorlet 本身沒有遙測 |
+| 連線到 | `github.com`（只在下載時）、[通道服務](#通道服務)（依序嘗試，直到有一個能用），以及自己的新網址（每條通道最多連四次，確認能不能用）。用 `--via cloudflare` 時還有 `cloudflare-dns.com`，用來查新網址登記好了沒。doorlet 本身沒有遙測 |
 | 寫入 | 快取資料夾裡的 `doorlet`（與 `cloudflared`）。除此之外，只有 AI 的指令會改動檔案 |
 | 執行 | AI 要求的指令。Windows 用內建的 PowerShell 5.1，macOS 與 Linux 用 `bash`（沒有就用 `sh`） |
 | 不會 | 開機自動啟動、自行要求管理員權限、自動更新 |

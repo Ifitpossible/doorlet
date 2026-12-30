@@ -420,7 +420,8 @@ func TestReopen(t *testing.T) {
 			return fake("late"), nil // Opened just as the person stopped.
 		}
 	}
-	go func() { stop <- watch(ctx, gate, lines, &tunnel, open, "read", func(string) {}) }()
+	said := make(chan string, 99)
+	go func() { stop <- watch(ctx, gate, lines, &tunnel, open, "read", func(text string) { said <- text }) }()
 
 	first.stop() // Before the code is used.
 	second := fake("two")
@@ -434,8 +435,16 @@ func TestReopen(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	third.stop() // While it is paired.
 	fourth := fake("four")
+	fourth.By = "another.example"
 	asked <- fourth
 	time.Sleep(50 * time.Millisecond)
+	last := ""
+	for len(said) > 0 {
+		last = <-said
+	}
+	if !strings.Contains(last, "URL   four\n") || !strings.Contains(last, "Carried by another.example") {
+		t.Errorf("the person does not see what is new: %s", last)
+	}
 	if known, stage := gate.Check("Bearer " + token); !known || stage != paired {
 		t.Error("the pairing was lost")
 	}

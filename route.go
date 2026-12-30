@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -26,6 +25,7 @@ type route struct {
 	now     int       // The one in use.
 	open    bool      // Whether its tunnel was open when we last heard of it.
 	opened  time.Time // When that tunnel opened.
+	seen    bool      // Whether this network ever showed that a tunnel works.
 	trouble time.Time // Since when it cannot be opened, or keeps closing.
 }
 
@@ -36,15 +36,11 @@ var patience = time.Minute // A variable for the tests.
 
 // first tries all services in their order.
 func (r *route) first(ctx context.Context) (*Tunnel, error) {
-	for i, way := range r.ways {
-		r.say("Opening a tunnel through " + way.by + " ...\n")
-		tunnel, err := r.try(ctx, i)
-		if err == nil || ctx.Err() != nil || i == len(r.ways)-1 {
-			return tunnel, err
-		}
-		r.say("That did not work here (" + clean(err.Error()) + "). Trying the next service.\n")
+	order := make([]int, len(r.ways))
+	for i := range order {
+		order[i] = i
 	}
-	return nil, errors.New("there is no service to try")
+	return r.pick(ctx, order, r.say)
 }
 
 // again replaces a tunnel that closed: first the same service, later any.
@@ -56,18 +52,74 @@ func (r *route) again(ctx context.Context) (*Tunnel, error) {
 		}
 	}
 	last := r.now
-	if time.Since(r.trouble) >= patience {
-		for i := range r.ways {
-			if i == last {
-				continue
-			}
-			if tunnel, err := r.try(ctx, i); err == nil {
-				r.trouble = time.Time{}
-				return tunnel, nil
-			}
+	if time.Since(r.trouble) < patience {
+		tunnel, err := r.try(ctx, last)
+		if err != nil {
+			return nil, err
+		}
+		if tunnel.Unseen && r.seen {
+			tunnel.Stop()
+			return nil, errors.New(r.ways[last].by + " opened a tunnel, but it does not answer")
+		}
+		return r.use(last, tunnel), nil
+	}
+	var order []int
+	for i := range r.ways {
+		if i != last {
+			order = append(order, i)
 		}
 	}
-	return r.try(ctx, last)
+	tunnel, err := r.pick(ctx, append(order, last), func(string) {})
+	if err == nil && r.now != last {
+		r.trouble = time.Time{}
+	}
+	return tunnel, err
+}
+
+// pick takes the first of these services that works. If this network cannot
+// show whether one works, that one waits until no other does.
+func (r *route) pick(ctx context.Context, order []int, say func(string)) (*Tunnel, error) {
+	var spare *Tunnel
+	var spareWay int
+	failure := errors.New("no tunnel stayed open")
+	for n, i := range order {
+		say("Opening a tunnel through " + r.ways[i].by + " ...\n")
+		tunnel, err := r.try(ctx, i)
+		problem := "This network could not check the address."
+		switch {
+		case err != nil:
+			failure, problem = err, "That did not work here ("+clean(err.Error())+")."
+		case !tunnel.Unseen:
+			if spare != nil {
+				spare.Stop()
+			}
+			return r.use(i, tunnel), nil
+		case spare == nil:
+			spare, spareWay = tunnel, i
+		default:
+			tunnel.Stop()
+		}
+		if ctx.Err() != nil {
+			failure = ctx.Err()
+			break
+		}
+		if n < len(order)-1 {
+			say(problem + " Trying the next service.\n")
+		}
+	}
+	if spare == nil {
+		return nil, failure
+	}
+	if ctx.Err() != nil || spare.ended() {
+		spare.Stop()
+		return nil, failure
+	}
+	return r.use(spareWay, spare), nil
+}
+
+func (r *route) use(i int, tunnel *Tunnel) *Tunnel {
+	r.now, r.open, r.opened, r.seen = i, true, time.Now(), r.seen || !tunnel.Unseen
+	return tunnel
 }
 
 func (r *route) try(ctx context.Context, i int) (*Tunnel, error) {
@@ -80,16 +132,20 @@ func (r *route) try(ctx context.Context, i int) (*Tunnel, error) {
 	}
 	switch lookFromOutside(ctx, tunnel.URL, r.id) {
 	case leadsElsewhere:
-		tunnel.Stop()
-		return nil, fmt.Errorf("%s opened a tunnel, but it does not lead to this computer", r.ways[i].by)
+		err = errors.New(r.ways[i].by + " opened a tunnel, but it does not lead to this computer")
 	case cannotTell:
 		tunnel.Unseen = true
 	}
-	if ctx.Err() != nil {
-		tunnel.Stop()
-		return nil, ctx.Err()
+	if tunnel.ended() {
+		err = errors.New(r.ways[i].by + " opened a tunnel, but closed it at once")
 	}
-	r.now, r.open, r.opened = i, true, time.Now()
+	if ctx.Err() != nil {
+		err = ctx.Err()
+	}
+	if err != nil {
+		tunnel.Stop()
+		return nil, err
+	}
 	return tunnel, nil
 }
 

@@ -40,7 +40,7 @@ jobs:
             curl -fsSL http://127.0.0.1:8123/run.sh | sh -s -- --version | tee -a out.txt
           fi
           grep "doorlet v0.0.0" out.txt
-      - name: Checksums of cloudflared and the keys of the tunnel services
+      - name: Checksums of cloudflared and the key of the first tunnel service
         if: runner.os == 'Linux'
         run: go test -count=1 -tags tunnel -run TestPinned -v .
         env:

@@ -66,23 +66,23 @@ func TestPinnedCloudflared(t *testing.T) {
 
 // Every service that is used unasked publishes its key. It must be the one in
 // services.go, and the one that the service really has.
-func TestPinnedKeys(t *testing.T) {
-	for _, service := range sshServices {
-		t.Run(service.name, func(t *testing.T) {
-			if service.source != "" {
-				if page, err := fetch(t.Context(), service.source); err != nil {
-					t.Error(err)
-				} else if !strings.Contains(string(page), service.key) {
-					t.Errorf("%s publishes another key", service.source)
-				}
-			}
-			client, err := service.dial(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-			client.Close()
-		})
+func checkKey(t *testing.T, service sshService) {
+	if service.source != "" {
+		if page, err := fetch(t.Context(), service.source); err != nil {
+			t.Error(err)
+		} else if !strings.Contains(string(page), service.key) {
+			t.Errorf("%s publishes another key", service.source)
+		}
 	}
+	client, err := service.dial(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.Close()
+}
+
+func TestPinnedKey(t *testing.T) {
+	checkKey(t, sshServices[0]) // TestServices looks at the others.
 }
 
 // visit goes through the real network as an AI does with curl: from here to
@@ -193,6 +193,7 @@ func TestServices(t *testing.T) {
 	for _, service := range sshServices {
 		t.Run(service.name, func(t *testing.T) {
 			t.Parallel()
+			checkKey(t, service)
 			visit(t, service.open, hold)
 		})
 	}
@@ -201,7 +202,7 @@ func TestServices(t *testing.T) {
 		visit(t, func(ctx context.Context, address string) (*Tunnel, error) {
 			agreed := make(chan string, 1)
 			agreed <- "y"
-			ways, err := options{via: viaCloudflare}.ways(ctx, address, agreed)
+			ways, err := options{via: viaCloudflare}.ways(ctx, address, agreed, func(text string) { t.Log(text) })
 			if err != nil {
 				return nil, err
 			}

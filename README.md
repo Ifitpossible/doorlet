@@ -91,7 +91,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 ### Tunnel services
 
-A tunnel service gives your computer a public address for a while, so that the AI can reach it. None of these needs an account or an installation. **doorlet tries the first four in this order**, and the screen shows which one carries the traffic. If a tunnel breaks, it first tries the same service again for a minute, then the others. You then give your AI the new address on the screen; it needs no new code.
+A tunnel service gives your computer a public address for a while, so that the AI can reach it. None of these needs an account, and only Cloudflare needs a download. **doorlet tries the first four in this order**, and the screen shows which one carries the traffic. If a tunnel breaks, it first tries the same service again for a minute, then the others. You then give your AI the new address on the screen; it needs no new code.
 
 | `--via` | Service | Port | Good to know |
 |---|---|---|---|
@@ -100,7 +100,7 @@ A tunnel service gives your computer a public address for a while, so that the A
 | `localhost.run` | [localhost.run](https://localhost.run/) | 22 | May change the address during the session |
 | `serveo` | [serveo.net](https://serveo.net/) | 443 | New address **every 10 minutes** |
 | `srv.us` | [srv.us](https://srv.us/) | 22 | Only if you ask for it: it does not publish the key that proves its identity |
-| `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | Only if you ask for it: it downloads `cloudflared` (about 50 MB) after you agree. At the moment (2026-12-30) you may wait 10 minutes until a new address works ([Cloudflare is working on it](https://github.com/cloudflare/cloudflared/issues/1835)); the code appears after that |
+| `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | Only if you ask for it: it downloads `cloudflared` (about 50 MB) after you agree. At the moment (2026-12-30) you may wait 10 minutes until a new address works, also after a break ([Cloudflare is working on it](https://github.com/cloudflare/cloudflared/issues/1835)); the code appears after that |
 
 An AI that may only open certain sites must be allowed to reach the one in use: `*.free.pinggy.net`, `*.tunnl.gg`, `*.lhr.life` or `*.serveousercontent.com`.
 
@@ -112,7 +112,7 @@ Not included: localtunnel, because the way from your computer to its server is n
 
 | | |
 |---|---|
-| Connects to | `github.com` (only to download), one [tunnel service](#tunnel-services) and, once, its own new public address, to see whether it works. doorlet itself has no telemetry |
+| Connects to | `github.com` (only to download), the [tunnel services](#tunnel-services), one after another until one works, and its own new public address, up to four times for each tunnel, to see whether it works. With `--via cloudflare` also `cloudflare-dns.com`, to see whether the new address is published. doorlet itself has no telemetry |
 | Writes | `doorlet` (and `cloudflared`) in its cache folder. Beyond that, only the AI's commands change files |
 | Runs | The commands that the AI asks for: in the built-in PowerShell 5.1 on Windows, in `bash` (or else `sh`) on macOS and Linux |
 | Never | Starts with the computer, asks for administrator rights or updates itself |
