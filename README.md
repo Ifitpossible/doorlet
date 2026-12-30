@@ -46,7 +46,7 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 | AI | Runs | Sign-in | Tested on 2026-12-29 and 30 |
 |---|---|---|---|
 | ChatGPT, ordinary chat | Cloud | Yes | Works |
-| Claude, ordinary chat | Cloud | Yes | Works. Its settings must allow `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers |
+| Claude, ordinary chat | Cloud | Yes | Works. Its settings must allow the [address of the tunnel](#tunnel-services), usually `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers |
 | Manus | Cloud | Yes | Works |
 | Gemini, task mode | Cloud | Yes | Partly: it pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
 | ChatGPT without signing in | Cloud | No | Does not work: it can search and look up web pages, but has no tool to run commands |
@@ -91,7 +91,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 ### Tunnel services
 
-A tunnel service gives your computer a public address for a while, so that the AI can reach it. None of these needs an account or an installation. **doorlet tries the first four in this order**, and the screen shows which one carries the traffic. If a tunnel breaks, it first tries the same service again for a minute, then the others.
+A tunnel service gives your computer a public address for a while, so that the AI can reach it. None of these needs an account or an installation. **doorlet tries the first four in this order**, and the screen shows which one carries the traffic. If a tunnel breaks, it first tries the same service again for a minute, then the others. You then give your AI the new address on the screen; it needs no new code.
 
 | `--via` | Service | Port | Good to know |
 |---|---|---|---|
@@ -103,6 +103,8 @@ A tunnel service gives your computer a public address for a while, so that the A
 | `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | Only if you ask for it: it downloads `cloudflared` (about 50 MB) after you agree. At the moment (2026-12-30) you may wait 10 minutes until a new address works ([Cloudflare is working on it](https://github.com/cloudflare/cloudflared/issues/1835)); the code appears after that |
 
 An AI that may only open certain sites must be allowed to reach the one in use: `*.free.pinggy.net`, `*.tunnl.gg`, `*.lhr.life` or `*.serveousercontent.com`.
+
+**Your AI cannot open the address?** Press `Ctrl+C` and start again with another service, for example `--via tunnl`.
 
 Not included: localtunnel, because the way from your computer to its server is not encrypted, and tunnelmole, because it needs its own protocol on an unusual port.
 

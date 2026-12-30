@@ -187,7 +187,7 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 		return func(w http.ResponseWriter, r *http.Request) {
 			known, stage := gate.Check(r.Header.Get("Authorization"))
 			if !known {
-				send(w, http.StatusUnauthorized, nil)
+				send(w, http.StatusUnauthorized, object{"error": "This token is not valid here. Perhaps the session has ended"})
 				return
 			}
 			if stage != paired {
@@ -198,7 +198,7 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 			case running <- struct{}{}:
 				defer func() { <-running }()
 			default:
-				send(w, http.StatusTooManyRequests, nil)
+				send(w, http.StatusTooManyRequests, object{"error": "Too many requests at once. Try again"})
 				return
 			}
 			ctx, cancel := context.WithTimeout(r.Context(), answerWithin("https://"+r.Host))
@@ -306,7 +306,11 @@ You need the CODE that the person gave you. It works once.
 
    umask 077
    N=$(od -An -N4 -tu4 /dev/urandom | awk 'NF{printf "%06d", $1 % 1000000}')
-   curl -sSf BASE/pair -H 'Accept: text/plain'`+warning+` -o doorlet.auth -d '{"code":"CODE","number":"'$N'"}' && echo "number: $N"
+   curl -sSf BASE/pair -H 'Accept: text/plain'`+warning+` -o doorlet.auth -d '{"code":"CODE","number":"'$N'"}' &&
+     grep -q '^Authorization: ' doorlet.auth && echo "number: $N"
+
+   Put the person's code in the place of CODE. No "number:" line means that
+   you are not paired. Stay in this folder, or the file is not found later.
 
    Error 403 means that the code is wrong, expired or already used. If the
    person has just started doorlet, somebody else may have used the code:
@@ -325,11 +329,13 @@ You need the CODE that the person gave you. It works once.
    ARGUMENT
    EOF
 
-   A command that takes longer than 15 seconds goes on: you get its output so
-   far and an id to ask for the rest. Each answer has only what is new, so
+   A command that takes longer than a few seconds goes on: you get its output
+   so far and an id to ask for the rest. Each answer has only what is new, so
    put the parts together yourself. The last line tells the state of the
    command: [exit code N], [stopped] or [still running; ... id N]. If the
-   last answer got lost, ask for it again with command_output and the id.
+   last answer got lost, ask for it again with command_output and the id. If
+   a request got no answer at all, the command may still have run: before you
+   repeat it, call command_output with an empty body, which lists them.
 
 4. Delete doorlet.auth when you are done.
 

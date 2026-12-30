@@ -124,7 +124,7 @@ var passingKey = sync.OnceValues(func() (ssh.Signer, error) {
 	return ssh.NewSignerFromKey(private)
 })
 
-var errStrangeKey = errors.New("the tunnel server does not have the known key, so somebody may be in between; nothing was shared")
+var errStrangeKey = errors.New("the tunnel server does not have the known key, so somebody may be in between; doorlet does not use it")
 
 func (s *sshService) dial(ctx context.Context) (*ssh.Client, error) {
 	signer, err := passingKey()

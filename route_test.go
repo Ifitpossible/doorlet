@@ -198,7 +198,7 @@ func fakeWay(by string, opens *[]string, address func() string) way {
 
 func TestRoute(t *testing.T) {
 	quick(t)
-	door := &doorway{}
+	door := newDoorway()
 	ours := httptest.NewServer(door)
 	defer ours.Close()
 	strange := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "Tunnel not found") }))
@@ -209,7 +209,7 @@ func TestRoute(t *testing.T) {
 	route := func(ways ...way) *route {
 		opens = nil
 		said.Reset()
-		return &route{ways: ways, say: func(text string) { said.WriteString(text) }}
+		return &route{ways: ways, id: door.id, say: func(text string) { said.WriteString(text) }}
 	}
 
 	r := route(fakeWay("a", &opens, down), fakeWay("b", &opens, func() string { return strange.URL }), fakeWay("c", &opens, good), fakeWay("d", &opens, good))
@@ -217,7 +217,7 @@ func TestRoute(t *testing.T) {
 	if err != nil || tunnel.By != "c" || tunnel.Unseen || strings.Join(opens, "") != "abc" {
 		t.Fatal(tunnel, err, opens)
 	}
-	for _, want := range []string{"through a ...", "a is down", "through b ...", "does not lead to this computer", "through c ..."} {
+	for _, want := range []string{"through a ...", "did not work here (a is down)", "through b ...", "does not lead to this computer", "through c ..."} {
 		if !strings.Contains(said.String(), want) {
 			t.Errorf("the person does not see %q:\n%s", want, &said)
 		}
@@ -225,7 +225,7 @@ func TestRoute(t *testing.T) {
 
 	// A network that blocks the address does not prove that it is wrong.
 	r = route(fakeWay("a", &opens, func() string { return "http://127.0.0.1:1" }), fakeWay("b", &opens, good))
-	if tunnel, err := r.first(t.Context()); err != nil || tunnel.By != "a" || !tunnel.Unseen || !strings.Contains(tunnel.carrier(), "cannot open the address") {
+	if tunnel, err := r.first(t.Context()); err != nil || tunnel.By != "a" || !tunnel.Unseen || !strings.Contains(tunnel.carrier(), "could not check the address") {
 		t.Error(tunnel, err)
 	}
 
@@ -261,7 +261,7 @@ func TestRoute(t *testing.T) {
 	if tunnel, err := r.again(t.Context()); err != nil || tunnel.By != "b" {
 		t.Error(tunnel, err)
 	}
-	opens = nil
+	opens, patience = nil, time.Hour
 	if tunnel, err := r.again(t.Context()); err != nil || tunnel.By != "b" || strings.Join(opens, "") != "b" {
 		t.Error("it does not stay with the new service:", tunnel, err, opens)
 	}
@@ -269,7 +269,7 @@ func TestRoute(t *testing.T) {
 
 // Before there is a code, a stranger can only read the public guide.
 func TestDoorway(t *testing.T) {
-	door := &doorway{}
+	door := newDoorway()
 	server := httptest.NewServer(door)
 	defer server.Close()
 	get := func(path string) (int, string) {
@@ -393,5 +393,36 @@ func TestWarningPages(t *testing.T) {
 				t.Errorf("%s takes %s for the address of a tunnel", service.name, other)
 			}
 		}
+	}
+}
+
+// A service that opens every time, but closes again soon, must not be used for
+// ever: that would keep the others from their turn.
+func TestShakyService(t *testing.T) {
+	quick(t)
+	patience = 300 * time.Millisecond
+	door := newDoorway()
+	server := httptest.NewServer(door)
+	defer server.Close()
+	var opens []string
+	good := func() string { return server.URL }
+	r := &route{ways: []way{fakeWay("shaky", &opens, good), fakeWay("good", &opens, good)}, id: door.id, say: func(string) {}}
+	tunnel, err := r.first(t.Context())
+	start := time.Now()
+	for ; err == nil && tunnel.By == "shaky" && time.Since(start) < 3*time.Second; tunnel, err = r.again(t.Context()) {
+		time.Sleep(20 * time.Millisecond) // So long it lived.
+	}
+	if err != nil || tunnel.By != "good" {
+		t.Fatal("it stays with the shaky service:", tunnel, err)
+	}
+	if took := time.Since(start); took < patience {
+		t.Errorf("it changed already after %s", took)
+	}
+
+	// One that lived for long gets its full patience again.
+	opens = nil
+	time.Sleep(patience + 50*time.Millisecond)
+	if tunnel, err := r.again(t.Context()); err != nil || tunnel.By != "good" {
+		t.Error("it left a service that had worked for long:", tunnel, err)
 	}
 }

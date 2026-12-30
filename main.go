@@ -135,7 +135,7 @@ func share(name string, chosen options) error {
 	defer listener.Close()
 	address := listener.Addr().String()
 	// The server must answer before there is a code, to see whether a tunnel works.
-	door := &doorway{}
+	door := newDoorway()
 	server := newServer(door)
 	defer server.Close()
 	go func() { _ = server.Serve(listener) }()
@@ -145,7 +145,7 @@ func share(name string, chosen options) error {
 	if chosen.via != viaNothing {
 		var ways []way
 		if ways, err = chosen.ways(ctx, address, lines); err == nil {
-			route := &route{ways: ways, say: func(text string) { fmt.Print(text) }}
+			route := &route{ways: ways, id: door.id, say: func(text string) { fmt.Print(text) }}
 			open = route.again
 			tunnel, err = route.first(ctx)
 		}
@@ -166,7 +166,12 @@ func share(name string, chosen options) error {
 
 	screen := newScreen(os.Stdout)
 	text := invite(tunnel.URL, gate.Code) + "Your AI will be able to " + allowed + ".\n"
-	text += fmt.Sprintf("  Folder     %s\n  Time       %d minutes; press Ctrl+C to end it at once\n", clean(place), chosen.minutes)
+	if chosen.readOnly {
+		text += "  Folder     " + clean(place) + "\n"
+	} else {
+		text += "  Starts in  " + clean(place) + " (it can reach other folders too)\n"
+	}
+	text += fmt.Sprintf("  Time       %d minutes; press Ctrl+C to end it at once\n", chosen.minutes)
 	screen.say(text + tunnel.carrier() + "The code works once, for 5 minutes. A photo of it is as good as the code.\n")
 	why := watch(ctx, gate, lines, &tunnel, open, allowed, screen.say)
 
@@ -263,15 +268,14 @@ func (t *Tunnel) carrier() string {
 		text += "             " + t.Note + "\n"
 	}
 	if t.Unseen {
-		text += "             This network cannot open the address itself; your AI may still reach it.\n"
+		text += "             This network could not check the address. Just try it with your AI.\n"
 	}
 	return text
 }
 
-// reopen tries for a while to replace a tunnel that closed.
+// reopen tries for a while to replace a tunnel that closed. The time only
+// limits when it may start another attempt: some services need long for one.
 func reopen(ctx context.Context, open func(context.Context) (*Tunnel, error), until time.Time) *Tunnel {
-	ctx, cancel := context.WithDeadline(ctx, until)
-	defer cancel()
 	for {
 		select {
 		case <-ctx.Done():
@@ -280,6 +284,9 @@ func reopen(ctx context.Context, open func(context.Context) (*Tunnel, error), un
 		}
 		if tunnel, err := open(ctx); err == nil {
 			return tunnel
+		}
+		if time.Now().After(until) {
+			return nil
 		}
 	}
 }
@@ -360,7 +367,8 @@ func watch(ctx context.Context, gate *Gate, lines <-chan string, tunnel **Tunnel
 				say("The address is new; the code is the same.\n" + invite(fresh.URL, gate.Code) + fresh.carrier())
 				continue
 			}
-			say("Tell your AI: the address is new, go on with the same token.\n\n  URL   " + fresh.URL + "\n" + fresh.carrier() + "\n")
+			say("The address has changed. You need no new code. Give this to your AI:\n\n" +
+				"  The address is new. Go on with the same token.\n  URL   " + fresh.URL + "\n\n" + fresh.carrier() + "\n")
 			if last == waitingForNumber {
 				ask()
 			}

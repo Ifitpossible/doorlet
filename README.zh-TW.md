@@ -46,7 +46,7 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | AI | 在哪裡執行 | 登入 | 實測（2026-12-29、30） |
 |---|---|---|---|
 | ChatGPT 一般聊天 | 雲端 | 要 | 可以 |
-| Claude 一般聊天 | 雲端 | 要 | 可以。設定裡要允許 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站 |
+| Claude 一般聊天 | 雲端 | 要 | 可以。設定裡要允許[通道的網址](#通道服務)，通常是 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站 |
 | Manus | 雲端 | 要 | 可以 |
 | Gemini 任務模式 | 雲端 | 要 | 部分可以：能配對並執行指令。連不到時，請在 Task settings 開啟 [Network access for remote computer](https://support.google.com/gemini/answer/18789153)；Gemini 會要你逐步允許，也可能自己拒絕某些步驟 |
 | ChatGPT 未登入 | 雲端 | 不用 | 不行：它能搜尋和查網頁，但沒有工具可以執行指令 |
@@ -91,7 +91,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 ### 通道服務
 
-通道服務會暫時給你的電腦一個公開網址，AI 才連得到。下面這些都不用帳號，也不用安裝。**doorlet 會依序試前四個**，畫面會顯示現在用的是哪一個。通道中斷時，先花一分鐘重試同一個，再換別的。
+通道服務會暫時給你的電腦一個公開網址，AI 才連得到。下面這些都不用帳號，也不用安裝。**doorlet 會依序試前四個**，畫面會顯示現在用的是哪一個。通道中斷時，先花一分鐘重試同一個，再換別的。這時把畫面上的新網址告訴 AI 就好，不需要新的配對碼。
 
 | `--via` | 服務 | 連接埠 | 要知道的事 |
 |---|---|---|---|
@@ -103,6 +103,8 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 | `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | 指定時才會用：你同意後才下載 `cloudflared`（約 50 MB）。目前（2026-12-30）新網址可能要等 10 分鐘才會通（[Cloudflare 正在處理](https://github.com/cloudflare/cloudflared/issues/1835)），通了才會顯示配對碼 |
 
 如果你的 AI 只能連到指定的網站，要允許正在使用的那一個：`*.free.pinggy.net`、`*.tunnl.gg`、`*.lhr.life` 或 `*.serveousercontent.com`。
+
+**你的 AI 連不到網址？** 按 `Ctrl+C`，換一個服務重新開始，例如 `--via tunnl`。
 
 沒有加入的：localtunnel，因為從你的電腦到它伺服器的那一段沒有加密；tunnelmole，因為它要用自己的通訊方式和少見的連接埠。
 

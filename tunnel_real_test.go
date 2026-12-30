@@ -95,7 +95,7 @@ func visit(t *testing.T, open func(context.Context, string) (*Tunnel, error), ho
 		t.Fatal(err)
 	}
 	defer listener.Close()
-	door := &doorway{}
+	door := newDoorway()
 	server := newServer(door)
 	go func() { _ = server.Serve(listener) }()
 	defer server.Close()
@@ -106,7 +106,7 @@ func visit(t *testing.T, open func(context.Context, string) (*Tunnel, error), ho
 	}
 	defer tunnel.Stop()
 	t.Logf("open after %.1f s", time.Since(start).Seconds())
-	if seen := lookFromOutside(ctx, tunnel.URL); seen != leadsHere {
+	if seen := lookFromOutside(ctx, tunnel.URL, door.id); seen != leadsHere {
 		t.Fatalf("what doorlet sees from outside: %d", seen)
 	}
 	t.Logf("seen from outside after %.1f s", time.Since(start).Seconds())
