@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Everybody can read this page.** Please leave out the `URL` (it contains your public IP address), the `CODE`, passwords, and anything private from the computer. That counts for screenshots too.
+        **Everybody can read this page.** Please leave out the `URL` (it may contain your public IP address), the `CODE`, passwords, and anything private from the computer. That counts for screenshots too.
 
         Write it on a device of your own, so that you do not have to sign in on the computer that needed help.
   - type: dropdown

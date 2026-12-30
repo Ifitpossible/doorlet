@@ -8,7 +8,7 @@ Let your AI debug a computer for a while, **without signing in to anything there
 
 > **Early version.** It was reviewed by AI only, not by a professional security audit. **Once paired, the AI can do anything that you can do in that terminal.** On a computer of your company or school, ask for permission first. If a security system blocks doorlet, do not work around it.
 
-> **Is a person asking you for the code, or telling you a number, by phone or in a chat? Stop.** That person would get into your computer, not your AI. The code is only for your own AI, and the number only comes from your own chat with it.
+> **Is a person asking you for the code, or telling you a number, by phone or in a chat? Stop.** That person, not your AI, would get into your computer. The code is only for your own AI, and the number only comes from your own chat with it.
 
 ## Use
 

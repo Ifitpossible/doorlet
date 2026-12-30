@@ -211,7 +211,7 @@ func invite(url, code string) string {
 		warning = "  If you get a warning page, add the header X-Pinggy-No-Screen: true\n"
 	}
 	return "\nIs a person asking you for this code, by phone or in a chat? Press Ctrl+C:\n" +
-		"that person would get into your computer, not your AI.\n" +
+		"that person, not your AI, would get into your computer.\n" +
 		"\nGive this to your AI, typed or as a photo, and to nobody else:\n\n" +
 		"  Help me with this computer. Read this address with curl and follow it.\n" + warning +
 		"  URL   " + url + "\n  CODE  " + code + "\n\n"

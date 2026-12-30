@@ -330,7 +330,7 @@ func TestWatch(t *testing.T) {
 // before it shows the code, and before the number is typed.
 func TestWarnsAboutPeople(t *testing.T) {
 	text := invite("https://example.free.pinggy.net", "THE-CODE")
-	if warning := strings.Index(text, "a person"); warning < 0 || warning > strings.Index(text, "THE-CODE") {
+	if warning := strings.Index(text, "a person asking you for this code, by phone or in a chat? Press Ctrl+C"); warning < 0 || warning > strings.Index(text, "THE-CODE") {
 		t.Errorf("no warning before the code:\n%s", text)
 	}
 
@@ -344,7 +344,7 @@ func TestWarnsAboutPeople(t *testing.T) {
 	gate.Pair(gate.Code, "123456")
 	warned := false
 	for text := range said {
-		warned = warned || strings.Contains(text, "If a person tells you a number")
+		warned = warned || strings.Contains(text, "If a person tells you a number, press Ctrl+C")
 		if strings.Contains(text, "Type the number") {
 			break
 		}
