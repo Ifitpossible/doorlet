@@ -143,7 +143,7 @@ rm -r ~/.cache/doorlet
 - Gate one: a random code of about 137 bits. It works once and expires after 5 minutes.
 - Gate two: a 6-digit number that the AI makes and you type. The computer never shows that number, nor any text from the other side before you typed it, so somebody who photographed your code cannot use the screen to trick you. Three wrong numbers end the session.
 - It disconnects when the time is up or when nobody can type on the computer. Time during which the computer sleeps counts too.
-- If the tunnel breaks, a new one opens and the screen shows the new address, and who carries the traffic now. An AI that is already paired goes on there without pairing again. If that fails for 3 minutes, the session ends.
+- If the tunnel breaks, a new one opens and the screen shows the new address, and who carries the traffic now. An AI that is already paired goes on there without pairing again. If no service works any more, the session ends after 3 to 5 minutes (with `--via cloudflare` it can take longer).
 
 **What a paired AI can do**
 
@@ -182,7 +182,7 @@ rm -r ~/.cache/doorlet
 echo 'XXXX-XXXX-…' | doorlet pair https://xxxx.free.pinggy.net   # prints the 6 digits for the person to type
 doorlet call run_command 'uname -a'
 doorlet call run_command - < script.sh
-doorlet call command_output 3   # a command that takes over 15 seconds gets an id; without one, lists all
+doorlet call command_output 3   # a command that takes over 15 seconds (over 3 with serveo) gets an id; without one, lists all
 doorlet call stop_command 3
 doorlet moved https://yyyy.free.pinggy.net   # when the screen shows a new address
 doorlet forget                  # deletes the token

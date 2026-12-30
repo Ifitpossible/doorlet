@@ -229,7 +229,7 @@ func (s *Commands) list() string {
 	}
 	if len(lines) == 0 {
 		if s.last > 0 {
-			return fmt.Sprintf("[no commands are running; the last one had id %d]", s.last)
+			return fmt.Sprintf("[no commands are running; the last one had id %d, ask for that id to see how it ended]", s.last)
 		}
 		return "[no commands are running]"
 	}
@@ -344,7 +344,7 @@ func (s *Commands) service() Service {
 		{name: "run_command", argument: "command", run: s.runCommand,
 			hint: "One command or a whole script for " + shellHint + ".",
 			description: fmt.Sprintf("Run a command on the person's computer (%s, %s, in %s). It gets no keyboard input. "+
-				"After %.0f seconds you get the output so far and an id; then ask for the rest. "+
+				"After %.0f seconds, or earlier, you get the output so far and an id; then ask for the rest. "+
 				"What a command leaves in the background ends with it, so run a server in the foreground and read it by its id.",
 				systemName(), shellName(), s.folder, commandWaits.Seconds())},
 		{name: "command_output", argument: "id", hint: "The id from run_command; leave it out to list the commands.", optional: true, reads: true, run: s.commandOutput,

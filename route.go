@@ -25,7 +25,8 @@ type route struct {
 	now     int       // The one in use.
 	open    bool      // Whether its tunnel was open when we last heard of it.
 	opened  time.Time // When that tunnel opened.
-	seen    bool      // Whether this network ever showed that a tunnel works.
+	shaky   bool      // Whether that tunnel closed again soon.
+	seen    bool      // Whether this network could check that tunnel.
 	trouble time.Time // Since when it cannot be opened, or keeps closing.
 }
 
@@ -46,8 +47,8 @@ func (r *route) first(ctx context.Context) (*Tunnel, error) {
 // again replaces a tunnel that closed: first the same service, later any.
 func (r *route) again(ctx context.Context) (*Tunnel, error) {
 	if r.open {
-		r.open = false
-		if r.trouble.IsZero() || time.Since(r.opened) >= patience {
+		r.open, r.shaky = false, time.Since(r.opened) < patience
+		if r.trouble.IsZero() || !r.shaky {
 			r.trouble = time.Now()
 		}
 	}
@@ -57,7 +58,7 @@ func (r *route) again(ctx context.Context) (*Tunnel, error) {
 		if err != nil {
 			return nil, err
 		}
-		if tunnel.Unseen && r.seen {
+		if tunnel.Unseen && r.seen && len(r.ways) > 1 {
 			tunnel.Stop()
 			return nil, errors.New(r.ways[last].by + " opened a tunnel, but it does not answer")
 		}
@@ -69,7 +70,13 @@ func (r *route) again(ctx context.Context) (*Tunnel, error) {
 			order = append(order, i)
 		}
 	}
-	tunnel, err := r.pick(ctx, append(order, last), func(string) {})
+	// Perhaps the whole network was away. Then the same service is as good as before.
+	if r.shaky {
+		order = append(order, last)
+	} else {
+		order = append([]int{last}, order...)
+	}
+	tunnel, err := r.pick(ctx, order, func(string) {})
 	if err == nil && r.now != last {
 		r.trouble = time.Time{}
 	}
@@ -94,7 +101,10 @@ func (r *route) pick(ctx context.Context, order []int, say func(string)) (*Tunne
 				spare.Stop()
 			}
 			return r.use(i, tunnel), nil
-		case spare == nil:
+		case spare == nil || spare.ended():
+			if spare != nil {
+				spare.Stop()
+			}
 			spare, spareWay = tunnel, i
 		default:
 			tunnel.Stop()
@@ -118,7 +128,7 @@ func (r *route) pick(ctx context.Context, order []int, say func(string)) (*Tunne
 }
 
 func (r *route) use(i int, tunnel *Tunnel) *Tunnel {
-	r.now, r.open, r.opened, r.seen = i, true, time.Now(), r.seen || !tunnel.Unseen
+	r.now, r.open, r.opened, r.seen = i, true, time.Now(), !tunnel.Unseen
 	return tunnel
 }
 

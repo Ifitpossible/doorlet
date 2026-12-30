@@ -142,7 +142,7 @@ rm -r ~/.cache/doorlet
 - 程式只監聽 `127.0.0.1`，但通道會讓它**可從網際網路連到**，所以真正的防線是下面兩關。
 - 第一關：隨機配對碼，約 137 位元，限用一次、5 分鐘失效。
 - 第二關：AI 產生的 6 位數，由你輸入。電腦畫面不會顯示這個數字，在你輸入之前也不會顯示對方送來的任何文字，所以偷拍到配對碼的人無法藉由畫面騙你同意。輸錯 3 次就結束。
-- 時間到或沒人能操作時，會自動斷線並結束。通道中斷時會自動重開，畫面顯示新網址和現在用的通道服務；已配對的 AI 拿到新網址就能繼續，不用重新配對。3 分鐘內開不起來就結束。電腦睡眠的時間也計入。
+- 時間到或沒人能操作時，會自動斷線並結束。通道中斷時會自動重開，畫面顯示新網址和現在用的通道服務；已配對的 AI 拿到新網址就能繼續，不用重新配對。如果所有服務都連不上，大約 3 到 5 分鐘後結束（用 `--via cloudflare` 時可能更久）。電腦睡眠的時間也計入。
 
 **配對後能做什麼**
 
@@ -181,7 +181,7 @@ rm -r ~/.cache/doorlet
 echo 'XXXX-XXXX-…' | doorlet pair https://xxxx.free.pinggy.net   # 印出 6 位數，請使用者輸入
 doorlet call run_command 'uname -a'
 doorlet call run_command - < script.sh
-doorlet call command_output 3   # 超過 15 秒的指令會給一個編號；不寫編號就列出全部
+doorlet call command_output 3   # 超過 15 秒（serveo 是 3 秒）的指令會給一個編號；不寫編號就列出全部
 doorlet call stop_command 3
 doorlet moved https://yyyy.free.pinggy.net   # 畫面顯示新網址時
 doorlet forget                  # 刪除 token

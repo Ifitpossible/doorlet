@@ -396,6 +396,24 @@ func TestSayNeverWaits(t *testing.T) {
 }
 
 // A tunnel that closes is replaced, and the pairing stays.
+// It tries more and more slowly, and not for ever.
+func TestReopenPace(t *testing.T) {
+	defer func(pause time.Duration) { reopenPause = pause }(reopenPause)
+	reopenPause = 20 * time.Millisecond
+	tries := 0
+	start := time.Now()
+	tunnel := reopen(t.Context(), func(context.Context) (*Tunnel, error) {
+		tries++
+		return nil, errors.New("not now")
+	}, start.Add(500*time.Millisecond))
+	if tunnel != nil || tries < 2 || tries > 9 { // With equal pauses it would be 25.
+		t.Error(tunnel, tries)
+	}
+	if took := time.Since(start); took < 500*time.Millisecond || took > 5*time.Second {
+		t.Error(took)
+	}
+}
+
 func TestReopen(t *testing.T) {
 	defer func(pause time.Duration) { reopenPause = pause }(reopenPause)
 	reopenPause = time.Millisecond

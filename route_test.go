@@ -352,6 +352,14 @@ func TestRoute(t *testing.T) {
 		t.Error(tunnel, err)
 	}
 
+	// Another person's doorlet looks the same, but it is not ours.
+	another := httptest.NewServer(newDoorway())
+	defer another.Close()
+	r = route(fakeWay("a", &opens, func() string { return another.URL }), fakeWay("b", &opens, good))
+	if tunnel, err := r.first(t.Context()); err != nil || tunnel.By != "b" {
+		t.Error("it took the address of another doorlet:", tunnel, err)
+	}
+
 	// One that closes while we look.
 	r = route(way{"a", func(context.Context) (*Tunnel, error) {
 		tunnel := &Tunnel{URL: ours.URL, By: "a", Closed: make(chan struct{}), stop: func() {}}
@@ -397,6 +405,42 @@ func TestRoute(t *testing.T) {
 	opens, patience = nil, time.Hour
 	if tunnel, err := r.again(t.Context()); err != nil || tunnel.By != "b" || strings.Join(opens, "") != "b" {
 		t.Error("it does not stay with the new service:", tunnel, err, opens)
+	}
+}
+
+// When the whole network was away for a while, the service that worked for long
+// comes first again: an AI may only be allowed to reach that one.
+func TestNetworkAway(t *testing.T) {
+	quick(t)
+	patience = 200 * time.Millisecond
+	door := newDoorway()
+	server := httptest.NewServer(door)
+	defer server.Close()
+	var opens []string
+	away := false
+	address := func() string {
+		if away {
+			return ""
+		}
+		return server.URL
+	}
+	r := &route{ways: []way{fakeWay("a", &opens, address), fakeWay("b", &opens, address)}, id: door.id, say: func(string) {}}
+	_, err := r.first(t.Context())
+	for range 2 { // Also the second time it has its full patience.
+		if err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(patience + 50*time.Millisecond)
+		away, opens = true, nil
+		if _, err := r.again(t.Context()); err == nil || strings.Join(opens, "") != "a" {
+			t.Error("it asked others at once:", opens)
+		}
+		time.Sleep(patience + 50*time.Millisecond)
+		away = false
+		var tunnel *Tunnel
+		if tunnel, err = r.again(t.Context()); err == nil && tunnel.By != "a" {
+			t.Fatal("it left a service that had worked for long")
+		}
 	}
 }
 
