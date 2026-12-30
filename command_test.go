@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -95,9 +96,15 @@ func TestSlowCommand(t *testing.T) {
 		t.Errorf("late: %q, %v", got, err)
 	}
 	// The last answer may have got lost, so it can be asked for again, for a while.
-	if again, err := s.commandOutput(ctx, c.id); !strings.HasSuffix(again, "again]\nsecond\n[exit code 0]") || err != nil {
+	if again, err := s.commandOutput(ctx, c.id); !strings.Contains(again, "again]\n[it was: "+brief(c.text)+"]\nsecond\n[exit code 0]") || err != nil {
 		t.Errorf("again: %q, %v", again, err)
 	}
+	// An AI that got no answer must see that its command did run.
+	s.known[c.id], s.last = &command{id: c.id, text: "a long one", done: make(chan struct{})}, s.last+1
+	if got, err := s.commandOutput(ctx, ""); !strings.Contains(got, "id "+c.id+", running: ") || !strings.Contains(got, fmt.Sprintf("the last one had id %d and has ended", s.last)) || err != nil {
+		t.Errorf("list: %q, %v", got, err)
+	}
+	delete(s.known, c.id)
 	for range maxPast {
 		s.last++
 		s.finish(&command{id: strconv.Itoa(s.last), result: "exit code 0"})

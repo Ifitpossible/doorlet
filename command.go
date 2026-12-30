@@ -205,7 +205,7 @@ func (s *Commands) finish(c *command) string {
 	}
 	answer := joinLines(c.unread(true), "["+c.result+"]")
 	delete(s.known, c.id)
-	s.past[c.id] = answer
+	s.past[c.id] = "[it has ended; this is its last answer again]\n[it was: " + brief(c.text) + "]\n" + answer
 	if s.order = append(s.order, c.id); len(s.order) > maxPast {
 		delete(s.past, s.order[0])
 		s.order = s.order[1:]
@@ -232,6 +232,9 @@ func (s *Commands) list() string {
 			return fmt.Sprintf("[no commands are running; the last one had id %d, ask for that id to see how it ended]", s.last)
 		}
 		return "[no commands are running]"
+	}
+	if s.known[strconv.Itoa(s.last)] == nil {
+		lines = append(lines, fmt.Sprintf("[the last one had id %d and has ended; ask for that id to see how]", s.last))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -271,7 +274,7 @@ func (s *Commands) find(id string) (c *command, answer string, err error) {
 		return c, "", nil
 	}
 	if answer, ok := s.past[id]; ok {
-		return nil, "[it has ended; this is its last answer again]\n" + answer, nil
+		return nil, answer, nil
 	}
 	if number, err := strconv.Atoi(id); err == nil && number >= 1 && number <= s.last {
 		return nil, "", errors.New("That command ended a while ago, and its output is gone.")

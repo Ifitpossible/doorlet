@@ -352,6 +352,22 @@ func TestRoute(t *testing.T) {
 		t.Error(tunnel, err)
 	}
 
+	// Where nothing can be checked, a new tunnel is good enough at once. The
+	// same holds for the only service, because there is no other to take.
+	patience = time.Hour
+	r = route(fakeWay("a", &opens, good), fakeWay("b", &opens, good))
+	r.use(0, &Tunnel{Unseen: true, Closed: make(chan struct{})})
+	r.ways[0] = fakeWay("a", &opens, blocked)
+	if tunnel, err := r.again(t.Context()); err != nil || tunnel.By != "a" {
+		t.Error("it waits for what this network cannot show:", tunnel, err)
+	}
+	r = route(fakeWay("a", &opens, good))
+	r.use(0, &Tunnel{Closed: make(chan struct{})})
+	r.ways[0] = fakeWay("a", &opens, blocked)
+	if tunnel, err := r.again(t.Context()); err != nil || tunnel.By != "a" {
+		t.Error("it threw the only tunnel away:", tunnel, err)
+	}
+
 	// Another person's doorlet looks the same, but it is not ours.
 	another := httptest.NewServer(newDoorway())
 	defer another.Close()

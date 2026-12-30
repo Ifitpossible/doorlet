@@ -336,7 +336,7 @@ You need the CODE that the person gave you. It works once.
    last answer got lost, ask for it again with command_output and the id. If
    a request got no answer at all, the command may still have run. Before you
    repeat it, call command_output with an empty body: it lists what is running
-   and names the last id. Ask for that id to see whether it was your command.
+   and names the last id. Ask for that id: the answer shows the command.
 
 4. Delete doorlet.auth when you are done.
 

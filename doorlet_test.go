@@ -395,7 +395,6 @@ func TestSayNeverWaits(t *testing.T) {
 	}
 }
 
-// A tunnel that closes is replaced, and the pairing stays.
 // It tries more and more slowly, and not for ever.
 func TestReopenPace(t *testing.T) {
 	defer func(pause time.Duration) { reopenPause = pause }(reopenPause)
@@ -414,6 +413,7 @@ func TestReopenPace(t *testing.T) {
 	}
 }
 
+// A tunnel that closes is replaced, and the pairing stays.
 func TestReopen(t *testing.T) {
 	defer func(pause time.Duration) { reopenPause = pause }(reopenPause)
 	reopenPause = time.Millisecond
