@@ -111,7 +111,7 @@ A tunnel service gives your computer a public address for a while, so that the A
 |---|---|---|---|
 | `pinggy` | [pinggy.io](https://pinggy.io/) | 443 | New address after 60 minutes |
 | `tunnl` | [tunnl.gg](https://tunnl.gg/) | 22 | Up to 24 hours, or 2 hours without traffic |
-| `localhost.run` | [localhost.run](https://localhost.run/) | 22 | May change the address during the session |
+| `localhost.run` | [localhost.run](https://localhost.run/) | 22 | Changes the address now and then; in our tests after 1 to 20 minutes |
 | `serveo` | [serveo.net](https://serveo.net/) | 443 | New address **every 10 minutes** |
 | `srv.us` | [srv.us](https://srv.us/) | 22 | Only if you ask for it: it does not publish the key that proves its identity |
 | `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | Only if you ask for it: it downloads `cloudflared` (about 50 MB) after you agree. At the moment (2026-12-30) you may wait 10 minutes until a new address works, also after a break ([Cloudflare is working on it](https://github.com/cloudflare/cloudflared/issues/1835)); the code appears after that |

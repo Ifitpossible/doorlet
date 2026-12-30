@@ -111,7 +111,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 |---|---|---|---|
 | `pinggy` | [pinggy.io](https://pinggy.io/) | 443 | 60 分鐘後換網址 |
 | `tunnl` | [tunnl.gg](https://tunnl.gg/) | 22 | 最長 24 小時；2 小時沒有流量也會斷 |
-| `localhost.run` | [localhost.run](https://localhost.run/) | 22 | 使用中可能會換網址 |
+| `localhost.run` | [localhost.run](https://localhost.run/) | 22 | 不定時換網址；我們測到的間隔是 1 到 20 分鐘 |
 | `serveo` | [serveo.net](https://serveo.net/) | 443 | **每 10 分鐘**換一次網址 |
 | `srv.us` | [srv.us](https://srv.us/) | 22 | 指定時才會用：它沒有公布用來證明身分的金鑰 |
 | `cloudflare` | [Cloudflare](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) | 7844 | 指定時才會用：你同意後才下載 `cloudflared`（約 50 MB）。目前（2026-12-30）新網址可能要等 10 分鐘才會通，斷線重連時也一樣（[Cloudflare 正在處理](https://github.com/cloudflare/cloudflared/issues/1835)），通了才會顯示配對碼 |

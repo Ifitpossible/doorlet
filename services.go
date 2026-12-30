@@ -67,7 +67,7 @@ var sshServices = []sshService{
 		name: "localhost.run", by: "localhost.run", server: "localhost.run:22", user: "nokey", port: 80,
 		key: "SHA256:pG6qrBxubYfWa1Zadu/V0NUgjEDiBds/7e2xzte/QNM", source: "https://localhost.run/docs/security",
 		url:   regexp.MustCompile(`https://[a-z0-9-]+(\.[a-z0-9-]+)*\.lhr\.life`),
-		moves: true, note: "It may change the address during the session.",
+		moves: true, note: "It changes the address now and then.",
 	},
 	{
 		name: "serveo", by: "serveo.net", server: "serveo.net:443", user: "doorlet", port: 80,

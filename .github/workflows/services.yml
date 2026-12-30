@@ -5,8 +5,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 5 * * 1"
-  push:
-    branches: [more-tunnels]
 permissions:
   contents: read
 jobs:
