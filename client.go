@@ -86,6 +86,9 @@ func pair(address string, input io.Reader) error {
 	if err != nil && err != io.EOF {
 		return err
 	}
+	if strings.TrimSpace(code) == "" {
+		return errors.New("no code arrived: give the code on that computer's screen on standard input")
+	}
 	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	if err != nil {
 		return err

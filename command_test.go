@@ -329,6 +329,9 @@ func TestGuideWorksAsWritten(t *testing.T) {
 	}
 
 	// A second computer in the same chat, with the file name that the guide proposes.
+	if !strings.Contains(text, "Error 400 means") {
+		t.Error("the guide does not explain error 400")
+	}
 	if !strings.Contains(text, "doorlet-2.auth") {
 		t.Fatal("the guide has no file name for a second computer")
 	}

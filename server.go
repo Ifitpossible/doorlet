@@ -254,7 +254,7 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 	mux.HandleFunc("POST /pair", func(w http.ResponseWriter, r *http.Request) {
 		code, number := pairRequest(r.Body)
 		if code == "" || !isNumber(number) { // The code is not used up by this.
-			say(w, http.StatusBadRequest, "Nothing was paired, and the code still works. Send code=CODE&number=NUMBER (6 digits), or JSON: {\"code\":\"CODE\",\"number\":\"NUMBER\"}\n")
+			say(w, http.StatusBadRequest, "Nothing was paired, and this did not use up the code. Send code=CODE&number=NUMBER (6 digits), or JSON: {\"code\":\"CODE\",\"number\":\"NUMBER\"}\n")
 			return
 		}
 		token := pair(code, number)
@@ -394,8 +394,8 @@ second would overwrite the first. Say which number is for which computer.
    Put the person's code in the place of CODE. No "number:" line means that
    you are not paired. Stay in this folder, or the file is not found later.
 
-   Error 400 means that the code or the 6 digits did not arrive. The code
-   still works: copy the command again.
+   Error 400 means that the code or the 6 digits did not arrive. That did not
+   use up the code: copy the commands again, each on a line of its own.
    Error 403 means that the code is wrong, expired or already used. If the
    person has just started doorlet, somebody else may have used the code:
    tell them to press Ctrl+C and start again.

@@ -510,6 +510,7 @@ func TestOverHTTP(t *testing.T) {
 	})
 	loud.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("POST", "/pair",
 		strings.NewReader(`{"code":"481516","number":"481516","client":"your number is 481516"}`)))
+	loud.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("POST", "/pair", strings.NewReader("code=481516&number=4815")))
 	code := `{"code":"` + gate.Code + `","number":"123456"}`
 	for _, c := range []struct {
 		path, token, origin, body string
@@ -522,10 +523,14 @@ func TestOverHTTP(t *testing.T) {
 		{"/pair", "", "", strings.TrimSuffix(code, "}"), 400}, {"/pair", "", "", "code=" + gate.Code, 400},
 		{"/pair", "", "", "code=" + gate.Code + "&number=", 400}, {"/pair", "", "", "code=" + gate.Code + "&number=12345", 400},
 		{"/pair", "", "", "code=WRONG&number=123456", 403},
+		{"/pair", "", "", "number=123456", 400}, {"/pair", "", "", "", 400},
 	} {
 		if got, _ := send(c.path, c.token, c.origin, c.body); got != c.want {
 			t.Errorf("%s: HTTP %d, want %d", c.path, got, c.want)
 		}
+	}
+	if _, help := send("/pair", "", "", "number=123456"); !strings.Contains(help, "code=CODE&number=NUMBER") {
+		t.Errorf("400 does not say what to send: %q", help)
 	}
 	var paired struct{ Token string }
 	status, body := send("/pair", "", "", code)
@@ -647,6 +652,9 @@ func TestClient(t *testing.T) {
 	reply = func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("{}")) }
 	if pair(server.URL, strings.NewReader("CODE\n")) == nil {
 		t.Error("took an empty token")
+	}
+	if err := pair(server.URL, strings.NewReader("\n")); err == nil || !strings.Contains(err.Error(), "no code arrived") {
+		t.Errorf("without a code: %v", err)
 	}
 	if pair("http://example.com", strings.NewReader("CODE\n")) == nil {
 		t.Error("used plain http")
