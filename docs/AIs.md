@@ -38,7 +38,7 @@ For chat AIs that cannot run commands of their own. Add the `MCP` address on the
 | AI | Cost | Tested | Notes |
 |---|---|---|---|
 | Gemini, ordinary chat | Free plan not tested | **Works** | Found and fixed a small fault by itself, with two commands in 15 seconds. You can add it only in the web app on a computer, not in the mobile app. It asks you to allow commands, maybe every time. The [official help](https://support.google.com/gemini/answer/17209137?hl=en) says: personal accounts in the US, in English |
-| Claude, ordinary chat | [Every plan; the Free plan allows one](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) | Not tested | It can use `curl` too, see above |
+| Claude, ordinary chat | [Every plan; the Free plan allows one](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) | **Works** | Found and fixed a small fault by itself, with two commands in 21 seconds. It shows a warning when you add the connector, and did not ask again before commands. It can use `curl` too, see above |
 | Mistral | Free plan should do | Not tested | A [custom connector](https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector) can go without sign-in |
 | ChatGPT | [The help names only Business, Enterprise and Edu](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt) | Not tested | On other plans, use `curl`, see above |
 

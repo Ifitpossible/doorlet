@@ -38,7 +38,7 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 | AI | 費用 | 實測 | 備註 |
 |---|---|---|---|
 | Gemini 一般聊天 | 免費版還沒測 | **可以** | 自己找出並修好一個小錯誤，用了 2 個指令、15 秒。只能在電腦的網頁版新增，手機 App 不行。執行指令前會要你允許，可能每次都問。[官方說明](https://support.google.com/gemini/answer/17209137?hl=en)寫只開放給美國的個人帳號和英文介面 |
-| Claude 一般聊天 | [所有方案都有，免費版只能加一個](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) | 還沒測 | 它也能用 `curl`，見上表 |
+| Claude 一般聊天 | [所有方案都有，免費版只能加一個](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) | **可以** | 自己找出並修好一個小錯誤，用了 2 個指令、21 秒。新增時會顯示風險提示；執行指令前沒有再問。它也能用 `curl`，見上表 |
 | Mistral | 免費版應該可以 | 還沒測 | [自訂連接器](https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector)可以選不用登入 |
 | ChatGPT | [說明只列出 Business、Enterprise、Edu](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt) | 還沒測 | 其他方案請用 `curl`，見上表 |
 

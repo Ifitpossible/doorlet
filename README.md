@@ -14,7 +14,7 @@ Let your AI debug a computer for a while, **without signing in to anything there
 
 <img src="assets/demo.en.gif" alt="The five steps: run one line on the computer, give the text on the screen to your AI, type the 6-digit number that the AI tells you, watch the AI find and fix the problem, press Ctrl+C to end the connection.">
 
-*A real session, replayed without the waiting and with the screen texts of v0.5.0. The address, code, number and computer name are changed.*
+*A real session, replayed without the waiting and with the screen texts of v0.6.0. The address, code, number and computer name are changed.*
 
 On the computer that needs help, open a terminal and go to the folder you want to work in.
 
@@ -61,7 +61,7 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 | AI | Runs | Sign-in | Tested from 2026-12-29 to 31 |
 |---|---|---|---|
 | ChatGPT, ordinary chat | Cloud | Yes | Works |
-| Claude, ordinary chat | Cloud | Yes | Works. Its settings must allow the [address of the tunnel](#tunnel-services), usually `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers |
+| Claude, ordinary chat | Cloud | Yes | Works. Its settings must allow the [address of the tunnel](#tunnel-services), usually `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers. An [MCP connector](#with-an-mcp-connector) works too |
 | Manus | Cloud | Yes | Works |
 | Meta Muse | Cloud | Yes | Works |
 | Gemini, task mode | Cloud | Yes | Partly: it pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
@@ -96,7 +96,7 @@ your AI (signed in, on your side) → tunnel service → doorlet (computer that 
 | AI | Where to add it | Good to know |
 |---|---|---|
 | Gemini, ordinary chat (tested) | [gemini.google.com](https://gemini.google.com) on a computer: Settings → Connected Apps → **Add a custom app**. Not possible in the mobile app | It asks you to allow commands, maybe every time. The [official help](https://support.google.com/gemini/answer/17209137?hl=en) says: personal accounts in the US, in English. If you do not find it on a computer either, it is not open to you yet |
-| Claude, ordinary chat (not tested) | [Connectors page](https://claude.ai/customize/connectors): Add → **Add custom connector** | [The Free plan allows one](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
+| Claude, ordinary chat (tested) | [Connectors page](https://claude.ai/customize/connectors): Add → **Add custom connector** | It shows a warning when you add one: first check that the address is the one on the screen. In our test it did not ask again before commands. [The Free plan allows one](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
 
 Other AIs: [the full list](docs/AIs.md#cloud-with-an-mcp-connector).
 
@@ -285,7 +285,7 @@ gh attestation verify doorlet-linux-amd64 --repo Ifitpossible/doorlet
 Built with the Go version in `go.mod`, the same source gives the same checksums:
 
 ```sh
-VERSION=v0.5.0 ./build.sh
+VERSION=v0.6.0 ./build.sh
 ```
 
 Tests: `go test ./...`. Through the real network: `go test -tags tunnel -run TestReal -v .`

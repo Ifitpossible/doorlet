@@ -14,7 +14,7 @@
 
 <img src="assets/demo.zh-TW.gif" alt="五個步驟：在電腦上執行一行指令、把畫面上的文字給你的 AI、輸入 AI 告訴你的 6 位數、看 AI 找出並修好問題、按 Ctrl+C 結束連線。">
 
-*依一次真實的連線重播，省略等待時間，畫面文字是 v0.5.0 的；網址、配對碼、數字和電腦名稱都換過。*
+*依一次真實的連線重播，省略等待時間，畫面文字是 v0.6.0 的；網址、配對碼、數字和電腦名稱都換過。*
 
 在要除錯的電腦上打開終端機，切換到想處理的資料夾：
 
@@ -61,7 +61,7 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | AI | 在哪裡執行 | 登入 | 實測（2026-12-29 到 31） |
 |---|---|---|---|
 | ChatGPT 一般聊天 | 雲端 | 要 | 可以 |
-| Claude 一般聊天 | 雲端 | 要 | 可以。設定裡要允許[通道的網址](#通道服務)，通常是 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站 |
+| Claude 一般聊天 | 雲端 | 要 | 可以。設定裡要允許[通道的網址](#通道服務)，通常是 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站。也可以用 [MCP 連接器](#用-mcp-連接器) |
 | Manus | 雲端 | 要 | 可以 |
 | Meta Muse | 雲端 | 要 | 可以 |
 | Gemini 任務模式 | 雲端 | 要 | 部分可以：能配對並執行指令。連不到時，請在 Task settings 開啟 [Network access for remote computer](https://support.google.com/gemini/answer/18789153)；Gemini 會要你逐步允許，也可能自己拒絕某些步驟 |
@@ -96,7 +96,7 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | AI | 在哪裡新增 | 注意 |
 |---|---|---|
 | Gemini 一般聊天（實測過） | 電腦上的 [gemini.google.com](https://gemini.google.com)：Settings → Connected Apps → **Add a custom app**。手機 App 不能新增 | 執行指令前會要你允許，可能每次都問。[官方說明](https://support.google.com/gemini/answer/17209137?hl=en)寫只開放給美國的個人帳號和英文介面；在電腦上也找不到這個選項，就是還沒開放給你 |
-| Claude 一般聊天（還沒實測） | [連接器頁面](https://claude.ai/customize/connectors)：Add → **Add custom connector** | [免費版只能加一個](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
+| Claude 一般聊天（實測過） | [連接器頁面](https://claude.ai/customize/connectors)：Add → **Add custom connector** | 新增時會顯示風險提示，請先確認網址和電腦畫面上的一樣。我們測試時，執行指令前沒有再問。[免費版只能加一個](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
 
 其他 AI：[完整清單](docs/AIs.zh-TW.md#雲端用-mcp-連接器)。
 
@@ -284,7 +284,7 @@ gh attestation verify doorlet-linux-amd64 --repo Ifitpossible/doorlet
 用 `go.mod` 指定的 Go 版本自行編譯，應得到相同的校驗碼：
 
 ```sh
-VERSION=v0.5.0 ./build.sh
+VERSION=v0.6.0 ./build.sh
 ```
 
 測試：`go test ./...`。經過真實網路的測試：`go test -tags tunnel -run TestReal -v .`
