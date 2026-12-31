@@ -317,7 +317,7 @@ func TestGuideWorksAsWritten(t *testing.T) {
 		return string(output)
 	}
 	token := func() string { data, _ := os.ReadFile(filepath.Join(away, "doorlet.auth")); return string(data) }
-	paired := run(strings.Replace(block("umask 077", `echo "number: $N"`), `"CODE"`, `"`+gate.Code+`"`, 1))
+	paired := run(strings.Replace(block("umask 077", `echo "number: $N"`), "code=CODE", "code="+gate.Code, 1))
 	if !strings.HasPrefix(token(), "Authorization: Bearer ") || strings.Contains(paired, "Bearer") || !strings.HasPrefix(paired, "number: ") {
 		t.Fatalf("%q", paired)
 	}
@@ -336,7 +336,7 @@ func TestGuideWorksAsWritten(t *testing.T) {
 	gate2 := newGate(time.Hour, time.Now)
 	server2 := httptest.NewServer(newHandler(s.service(), gate2, func(string) {}))
 	defer server2.Close()
-	second := strings.NewReplacer(server.URL, server2.URL, "doorlet.auth", "doorlet-2.auth", `"CODE"`, `"`+gate2.Code+`"`, "/tool/NAME", "/tool/run_command", "ARGUMENT", "echo second")
+	second := strings.NewReplacer(server.URL, server2.URL, "doorlet.auth", "doorlet-2.auth", "code=CODE", "code="+gate2.Code, "/tool/NAME", "/tool/run_command", "ARGUMENT", "echo second")
 	gate2.Approve(strings.TrimPrefix(run(second.Replace(block("umask 077", `echo "number: $N"`))), "number: "))
 	if got := run(second.Replace(use)); !strings.HasSuffix(got, "\nsecond\n[exit code 0]\n") || token() != first {
 		t.Errorf("%q", got)

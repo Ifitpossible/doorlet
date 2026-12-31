@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -251,12 +252,12 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /pair", func(w http.ResponseWriter, r *http.Request) {
-		var body struct{ Code, Number string }
-		if json.NewDecoder(r.Body).Decode(&body) != nil {
-			send(w, http.StatusBadRequest, nil)
+		code, number := pairRequest(r.Body)
+		if code == "" || !isNumber(number) { // The code is not used up by this.
+			say(w, http.StatusBadRequest, "Nothing was paired, and the code still works. Send code=CODE&number=NUMBER (6 digits), or JSON: {\"code\":\"CODE\",\"number\":\"NUMBER\"}\n")
 			return
 		}
-		token := pair(body.Code, body.Number)
+		token := pair(code, number)
 		if token == "" {
 			send(w, http.StatusForbidden, object{"error": "Pairing refused"})
 			return
@@ -334,6 +335,28 @@ func newHandler(service Service, gate *Gate, log func(string)) http.Handler {
 	})
 }
 
+// pairRequest reads a form, as in the guide, or JSON. In JSON some AIs lose a
+// quote or a bracket between those of the shell, so the guide has none.
+func pairRequest(from io.Reader) (code, number string) {
+	data, err := io.ReadAll(from)
+	if err != nil {
+		return "", ""
+	}
+	text := strings.TrimSpace(string(data))
+	if strings.HasPrefix(text, "{") {
+		var body struct{ Code, Number string }
+		if json.NewDecoder(strings.NewReader(text)).Decode(&body) != nil {
+			return "", ""
+		}
+		return body.Code, body.Number
+	}
+	form, err := url.ParseQuery(text)
+	if err != nil {
+		return "", ""
+	}
+	return form.Get("code"), form.Get("number")
+}
+
 var plainHost = regexp.MustCompile(`^[A-Za-z0-9.-]+(:[0-9]+)?$`)
 
 // What our own guide starts with.
@@ -365,12 +388,14 @@ second would overwrite the first. Say which number is for which computer.
 
    umask 077
    N=$(od -An -N4 -tu4 /dev/urandom | awk 'NF{printf "%06d", $1 % 1000000}')
-   curl -sSf BASE/pair -H 'Accept: text/plain'`+warning+` -o doorlet.auth -d '{"code":"CODE","number":"'$N'"}' &&
+   curl -sSf BASE/pair -H 'Accept: text/plain'`+warning+` -o doorlet.auth -d "code=CODE&number=$N" &&
      grep -q '^Authorization: ' doorlet.auth && echo "number: $N"
 
    Put the person's code in the place of CODE. No "number:" line means that
    you are not paired. Stay in this folder, or the file is not found later.
 
+   Error 400 means that the code or the 6 digits did not arrive. The code
+   still works: copy the command again.
    Error 403 means that the code is wrong, expired or already used. If the
    person has just started doorlet, somebody else may have used the code:
    tell them to press Ctrl+C and start again.

@@ -518,6 +518,10 @@ func TestOverHTTP(t *testing.T) {
 		{"/mcp", "nope", "", "{}", 401}, {"/nothing", "", "", "{}", 404}, {"/tool/read_file", "", "", "docs/note.txt", 401},
 		{"/pair", "", "https://evil.example", code, 403}, {"/pair", "", "", "not json", 400},
 		{"/pair", "", "", `{"code":"` + strings.Repeat("x", maxBody) + `"}`, 400},
+		// None of these may use up the code, which the test needs below.
+		{"/pair", "", "", strings.TrimSuffix(code, "}"), 400}, {"/pair", "", "", "code=" + gate.Code, 400},
+		{"/pair", "", "", "code=" + gate.Code + "&number=", 400}, {"/pair", "", "", "code=" + gate.Code + "&number=12345", 400},
+		{"/pair", "", "", "code=WRONG&number=123456", 403},
 	} {
 		if got, _ := send(c.path, c.token, c.origin, c.body); got != c.want {
 			t.Errorf("%s: HTTP %d, want %d", c.path, got, c.want)
