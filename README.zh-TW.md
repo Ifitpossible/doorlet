@@ -296,7 +296,7 @@ gh attestation verify doorlet-linux-amd64 --repo Ifitpossible/doorlet
 用 `go.mod` 指定的 Go 版本自行編譯，應得到相同的校驗碼：
 
 ```sh
-VERSION=v0.6.0 ./build.sh
+VERSION=v0.6.1 ./build.sh
 ```
 
 測試：`go test ./...`。經過真實網路的測試：`go test -tags tunnel -run TestReal -v .`

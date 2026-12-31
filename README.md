@@ -297,7 +297,7 @@ gh attestation verify doorlet-linux-amd64 --repo Ifitpossible/doorlet
 Built with the Go version in `go.mod`, the same source gives the same checksums:
 
 ```sh
-VERSION=v0.6.0 ./build.sh
+VERSION=v0.6.1 ./build.sh
 ```
 
 Tests: `go test ./...`. Through the real network: `go test -tags tunnel -run TestReal -v .`
