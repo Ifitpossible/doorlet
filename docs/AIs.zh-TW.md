@@ -2,13 +2,13 @@
 
 [English](AIs.md) · [回到 doorlet](../README.zh-TW.md)
 
-AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而且那些指令能**連到網路上的任何網址**。理論上，做得到這兩點的都能用，不在這份清單上也一樣。只能搜尋或開網頁的不夠。很多聊天 AI 能執行程式，但我們找到的裡面，很少能讓程式連到任何網址。原因之一是避免藏在內容裡的指令[把你的資料傳出去](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk)。
+AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而且那些指令能**連到網路上的任何網址**。理論上，做得到這兩點的都能用，不在這份清單上也一樣。只能搜尋或開網頁的不夠，但有些可以改用 [MCP 連接器](#雲端用-mcp-連接器)。很多聊天 AI 能執行程式，但我們找到的裡面，很少能讓程式連到任何網址。原因之一是避免藏在內容裡的指令[把你的資料傳出去](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk)。
 
-需要除錯的電腦**永遠不必登入**；下面說的「登入」是指 AI，在你自己的手機或電腦上。資料日期 2026-12-30，方案和價格常會變。
+需要除錯的電腦**永遠不必登入**；下面說的「登入」是指 AI，在你自己的手機或電腦上。資料日期 2026-12-31，方案和價格常會變。
 
 | | 不用登入 | 需要登入 |
 |---|---|---|
-| **雲端**：在瀏覽器或 App 裡聊天，AI 有自己的電腦 | 沒有找到 | **實測過**：ChatGPT、Claude、Manus、Meta Muse、Gemini 任務模式。**還沒測**：下面的其他幾種 |
+| **雲端**：在瀏覽器或 App 裡聊天，AI 有自己的電腦 | 沒有找到 | **實測過**：ChatGPT、Claude、Manus、Meta Muse、Gemini（一般聊天要用 [MCP 連接器](#雲端用-mcp-連接器)）。**還沒測**：下面的其他幾種 |
 | **本地**：裝在你自己電腦上的工具，用 doorlet 當橋，操作另一台需要除錯的電腦 | **實測過**：opencode。**還沒測**：本地模型 | **實測過**：Antigravity CLI、Codex CLI。**還沒測**：Claude Code 等 |
 
 ## 雲端，需要登入
@@ -30,6 +30,17 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 | Devin | [付費，每月 20 美元](https://devin.ai/pricing) | 還沒測 | 除非有[設定檔限制](https://docs.devin.ai/product-guides/security-profiles.md)，否則可以連網 |
 | Cursor 雲端代理 | 付費 | 還沒測 | [預設可以連網](https://docs.grok.com/build/agents-window/cloud-agent/security-network.md) |
 | Perplexity Computer | 付費 | 還沒測 | 公司可以[限制它的網路](https://www.perplexity.ai/help-center/en/articles/14092010-configuring-network-firewall-policy-for-computer) |
+
+## 雲端，用 MCP 連接器
+
+給不能自己執行指令的聊天 AI。把 doorlet 畫面上的 `MCP` 網址加成自訂連接器，[做法在這裡](../README.zh-TW.md#用-mcp-連接器)。都要登入。
+
+| AI | 費用 | 實測 | 備註 |
+|---|---|---|---|
+| Gemini 一般聊天 | 免費版還沒測 | **可以** | 自己找出並修好一個小錯誤，用了 2 個指令、15 秒。只能在電腦的網頁版新增，手機 App 不行。執行指令前會要你允許，可能每次都問。[官方說明](https://support.google.com/gemini/answer/17209137?hl=en)寫只開放給美國的個人帳號和英文介面 |
+| Claude 一般聊天 | [所有方案都有，免費版只能加一個](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) | 還沒測 | 它也能用 `curl`，見上表 |
+| Mistral | 免費版應該可以 | 還沒測 | [自訂連接器](https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector)可以選不用登入 |
+| ChatGPT | [說明只列出 Business、Enterprise、Edu](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt) | 還沒測 | 其他方案請用 `curl`，見上表 |
 
 ## 雲端，不用登入
 
@@ -55,7 +66,6 @@ AI 要有兩樣東西：能**自己執行指令**（有 `curl` 就夠），而�
 
 ## 不行，或大概不行
 
-- **Gemini 一般聊天**（實測過）：沒有執行指令的工具。
 - **Microsoft Copilot 聊天**：能執行程式，但[有使用者回報 Microsoft 的一個代理程式](https://techcommunity.microsoft.com/discussions/microsoft-copilot/urls-not-accessible-when-running-python-script-in-sandbox/4542482)，它的沙盒會擋網址。
 - **Grok 一般聊天**：能執行程式；官方說明 API 裡的同一個工具[不能連到外部網路](https://docs.x.ai/docs/guides/tools/code-execution-tool)。
 - **duck.ai**：沒有任何說明提到它能執行指令。

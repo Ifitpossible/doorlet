@@ -56,9 +56,9 @@ Then:
 
 ### Which AIs work
 
-The AI must be able to run commands of its own and reach the internet. It needs nothing but `curl`: the `URL` itself opens with instructions for the AI.
+The AI must be able to run commands of its own and reach the internet. It needs nothing but `curl`: the `URL` itself opens with instructions for the AI. Some AIs that cannot run commands can use an [MCP connector](#with-an-mcp-connector) instead.
 
-| AI | Runs | Sign-in | Tested on 2026-12-29 and 30 |
+| AI | Runs | Sign-in | Tested from 2026-12-29 to 31 |
 |---|---|---|---|
 | ChatGPT, ordinary chat | Cloud | Yes | Works |
 | Claude, ordinary chat | Cloud | Yes | Works. Its settings must allow the [address of the tunnel](#tunnel-services), usually `*.free.pinggy.net`: see **Allow network egress** under Settings → Capabilities ([help](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)). By default it only reaches package managers |
@@ -66,11 +66,11 @@ The AI must be able to run commands of its own and reach the internet. It needs 
 | Meta Muse | Cloud | Yes | Works |
 | Gemini, task mode | Cloud | Yes | Partly: it pairs and runs commands. If it cannot connect, turn on [Network access for remote computer](https://support.google.com/gemini/answer/18789153) in its Task settings. Gemini asks you to allow each step, and may refuse some by itself |
 | ChatGPT without signing in | Cloud | No | Does not work: it can search and look up web pages, but has no tool to run commands |
-| Gemini, ordinary chat | Cloud | Yes | Does not work: it has no tool to run commands or open an address |
+| Gemini, ordinary chat | Cloud | Yes | Works, but only with an [MCP connector](#with-an-mcp-connector), which you can add only in the web app on a computer. It cannot run commands of its own |
 | opencode with its free models | Local | **No** | Works, but free use is limited |
 | Antigravity CLI, Codex CLI | Local | Yes | Work; tested on one computer, without a tunnel |
 
-- **Cloud**: you chat in a browser or an app, and the AI connects from a computer of its own. A phone is enough for you.
+- **Cloud**: you chat in a browser or an app, and the AI connects from a computer of its own. A phone is enough for you; for an MCP connector you may need a computer of your own to add it.
 - **Local**: the AI tool is installed on **your own computer**. doorlet is the bridge that lets it work on **the other computer**, the one that needs help. Good when you would rather not sign in or install an AI there.
 
 ```
@@ -89,9 +89,16 @@ your AI (signed in, on your side) → tunnel service → doorlet (computer that 
 
 #### With an MCP connector
 
-1. In the settings of your AI, add a connector of your own. Put in the `MCP` address from the screen and choose "no sign-in".
+1. In the settings of your AI, add a connector of your own. Put in the `MCP` address from the screen and choose "no sign-in". Do this on your own device, not on the computer that needs help.
 2. In a new chat with this connector, say what you need help with and give the AI the `CODE`. It tells you the 6-digit number; type it on the computer, as always.
 3. **Remove the connector afterwards.** The address works only for this session, and later it may belong to somebody else.
+
+| AI | Where to add it | Good to know |
+|---|---|---|
+| Gemini, ordinary chat (tested) | [gemini.google.com](https://gemini.google.com) on a computer: Settings → Connected Apps → **Add a custom app**. Not possible in the mobile app | It asks you to allow commands, maybe every time. The [official help](https://support.google.com/gemini/answer/17209137?hl=en) says: personal accounts in the US, in English. If you do not find it on a computer either, it is not open to you yet |
+| Claude, ordinary chat (not tested) | [Connectors page](https://claude.ai/customize/connectors): Add → **Add custom connector** | [The Free plan allows one](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
+
+Other AIs: [the full list](docs/AIs.md#cloud-with-an-mcp-connector).
 
 The address is new each time, so you must do this each time. The code works for 5 minutes only: open the settings of your AI before you start doorlet. If the address changes in between, remove the old connector, add the new address, and go on **in the same chat**; you need no new code.
 

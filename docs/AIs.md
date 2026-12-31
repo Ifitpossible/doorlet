@@ -2,13 +2,13 @@
 
 [繁體中文](AIs.zh-TW.md) · [Back to doorlet](../README.md)
 
-The AI needs two things: it can **run commands of its own** (`curl` is enough), and those commands can **reach any address on the internet**. In theory, anything that can do both can use doorlet, also if it is not in this list. Searching the web or opening a page is not enough. Many chat AIs can run code, but we found few that let that code reach any address. One reason: planted instructions could otherwise make it [send your data away](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk).
+The AI needs two things: it can **run commands of its own** (`curl` is enough), and those commands can **reach any address on the internet**. In theory, anything that can do both can use doorlet, also if it is not in this list. Searching the web or opening a page is not enough, but some of those AIs can use an [MCP connector](#cloud-with-an-mcp-connector) instead. Many chat AIs can run code, but we found few that let that code reach any address. One reason: planted instructions could otherwise make it [send your data away](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk).
 
-The computer that needs help **never needs a sign-in**. "Sign-in" below is about the AI, on your own phone or computer. As of 2026-12-30; plans and prices change often.
+The computer that needs help **never needs a sign-in**. "Sign-in" below is about the AI, on your own phone or computer. As of 2026-12-31; plans and prices change often.
 
 | | No sign-in | Sign-in needed |
 |---|---|---|
-| **Cloud**: you chat in a browser or an app, and the AI has a computer of its own | None found | **Tested:** ChatGPT, Claude, Manus, Meta Muse, Gemini task mode. **Not tested:** others below |
+| **Cloud**: you chat in a browser or an app, and the AI has a computer of its own | None found | **Tested:** ChatGPT, Claude, Manus, Meta Muse, Gemini (its ordinary chat needs an [MCP connector](#cloud-with-an-mcp-connector)). **Not tested:** others below |
 | **Local**: a tool on your own computer, with doorlet as the bridge to the other computer, the one that needs help | **Tested:** opencode. **Not tested:** local models | **Tested:** Antigravity CLI, Codex CLI. **Not tested:** Claude Code and others |
 
 ## Cloud, sign-in needed
@@ -30,6 +30,17 @@ Nothing to install; a phone is enough.
 | Devin | [Paid, $20 a month](https://devin.ai/pricing) | Not tested | Open network unless a [profile limits it](https://docs.devin.ai/product-guides/security-profiles.md) |
 | Cursor cloud agents | Paid | Not tested | [Internet by default](https://docs.grok.com/build/agents-window/cloud-agent/security-network.md) |
 | Perplexity Computer | Paid | Not tested | Companies can [limit its network](https://www.perplexity.ai/help-center/en/articles/14092010-configuring-network-firewall-policy-for-computer) |
+
+## Cloud, with an MCP connector
+
+For chat AIs that cannot run commands of their own. Add the `MCP` address on the doorlet screen as a connector of your own; [here is how](../README.md#with-an-mcp-connector). All of them need a sign-in.
+
+| AI | Cost | Tested | Notes |
+|---|---|---|---|
+| Gemini, ordinary chat | Free plan not tested | **Works** | Found and fixed a small fault by itself, with two commands in 15 seconds. You can add it only in the web app on a computer, not in the mobile app. It asks you to allow commands, maybe every time. The [official help](https://support.google.com/gemini/answer/17209137?hl=en) says: personal accounts in the US, in English |
+| Claude, ordinary chat | [Every plan; the Free plan allows one](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) | Not tested | It can use `curl` too, see above |
+| Mistral | Free plan should do | Not tested | A [custom connector](https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector) can go without sign-in |
+| ChatGPT | [The help names only Business, Enterprise and Edu](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt) | Not tested | On other plans, use `curl`, see above |
 
 ## Cloud, no sign-in
 
@@ -55,7 +66,6 @@ If you do not mind installing such a tool on the computer that needs help, you c
 
 ## Does not work, or probably not
 
-- **Gemini, ordinary chat** (tested): no tool to run commands.
 - **Microsoft Copilot chat**: it runs code, but [a user's report about a Microsoft agent](https://techcommunity.microsoft.com/discussions/microsoft-copilot/urls-not-accessible-when-running-python-script-in-sandbox/4542482) says that the sandbox blocks addresses.
 - **Grok, ordinary chat**: it runs code; for the same tool in its API, the maker says [no access to external networks](https://docs.x.ai/docs/guides/tools/code-execution-tool).
 - **duck.ai**: nothing says that it can run commands.

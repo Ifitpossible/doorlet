@@ -56,9 +56,9 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 ### 哪些 AI 可以用
 
-AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 `URL` 就有給 AI 看的說明。
+AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 `URL` 就有給 AI 看的說明。不能執行指令的，有些可以改用 [MCP 連接器](#用-mcp-連接器)。
 
-| AI | 在哪裡執行 | 登入 | 實測（2026-12-29、30） |
+| AI | 在哪裡執行 | 登入 | 實測（2026-12-29 到 31） |
 |---|---|---|---|
 | ChatGPT 一般聊天 | 雲端 | 要 | 可以 |
 | Claude 一般聊天 | 雲端 | 要 | 可以。設定裡要允許[通道的網址](#通道服務)，通常是 `*.free.pinggy.net`：Settings → Capabilities 的 **Allow network egress**（[說明](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude)）。預設只能連到套件網站 |
@@ -66,11 +66,11 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 | Meta Muse | 雲端 | 要 | 可以 |
 | Gemini 任務模式 | 雲端 | 要 | 部分可以：能配對並執行指令。連不到時，請在 Task settings 開啟 [Network access for remote computer](https://support.google.com/gemini/answer/18789153)；Gemini 會要你逐步允許，也可能自己拒絕某些步驟 |
 | ChatGPT 未登入 | 雲端 | 不用 | 不行：它能搜尋和查網頁，但沒有工具可以執行指令 |
-| Gemini 一般聊天 | 雲端 | 要 | 不行：它沒有工具可以執行指令或打開網址 |
+| Gemini 一般聊天 | 雲端 | 要 | 可以，但要用 [MCP 連接器](#用-mcp-連接器)，而且只能在電腦的網頁版新增。它自己不能執行指令 |
 | opencode，用它的免費模型 | 本地 | **不用** | 可以，但免費額度有限 |
 | Antigravity CLI、Codex CLI | 本地 | 要 | 可以；在同一台電腦上測的，沒有經過通道 |
 
-- **雲端**：你在瀏覽器或 App 裡聊天，AI 用它自己的雲端電腦連過來。你有手機就行。
+- **雲端**：你在瀏覽器或 App 裡聊天，AI 用它自己的雲端電腦連過來。你有手機就行；用 MCP 連接器時，可能要在你自己的電腦上新增。
 - **本地**：AI 工具裝在**你自己的電腦**上，doorlet 當橋，讓它操作**另一台**需要除錯的電腦。適合不方便在那台電腦登入或安裝 AI 的時候。
 
 ```
@@ -89,9 +89,16 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 
 #### 用 MCP 連接器
 
-1. 在 AI 的設定裡新增自訂連接器，填入畫面上的 `MCP` 網址，選「不用登入」。
+1. 在 AI 的設定裡新增自訂連接器，填入畫面上的 `MCP` 網址，選「不用登入」。請在你自己的裝置上做，不是需要除錯的那台電腦。
 2. 開新對話並啟用這個連接器，說你想解決什麼，再把 `CODE` 給 AI。它會告訴你 6 位數，照樣在電腦上輸入。
 3. **用完請移除連接器。** 這個網址只在這次有效，之後可能變成別人的。
+
+| AI | 在哪裡新增 | 注意 |
+|---|---|---|
+| Gemini 一般聊天（實測過） | 電腦上的 [gemini.google.com](https://gemini.google.com)：Settings → Connected Apps → **Add a custom app**。手機 App 不能新增 | 執行指令前會要你允許，可能每次都問。[官方說明](https://support.google.com/gemini/answer/17209137?hl=en)寫只開放給美國的個人帳號和英文介面；在電腦上也找不到這個選項，就是還沒開放給你 |
+| Claude 一般聊天（還沒實測） | [連接器頁面](https://claude.ai/customize/connectors)：Add → **Add custom connector** | [免費版只能加一個](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
+
+其他 AI：[完整清單](docs/AIs.zh-TW.md#雲端用-mcp-連接器)。
 
 網址每次都不同，所以每次都要重做。配對碼只有 5 分鐘，請先打開 AI 的設定畫面，再啟動 doorlet。中途換網址時，移除舊的連接器、加上新的網址，並**留在同一個對話**繼續，不需要新的配對碼。
 
