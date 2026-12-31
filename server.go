@@ -356,6 +356,10 @@ func guide(host string) string {
 	return strings.ReplaceAll(guideStart+` for a short time.
 You need the CODE that the person gave you. It works once.
 
+Several computers in one chat? Each has its own URL and CODE. Use a file name
+of its own for each, such as doorlet-2.auth in the place of doorlet.auth: the
+second would overwrite the first. Say which number is for which computer.
+
 1. Pair. This makes a random 6-digit number (do not think one up) and saves
    your token in a file, so that it is never shown:
 
@@ -393,7 +397,7 @@ You need the CODE that the person gave you. It works once.
    repeat it, call command_output with an empty body: it lists what is running
    and names the last id. Ask for that id: the answer shows the command.
 
-4. Delete doorlet.auth when you are done.
+4. Delete doorlet.auth (and any others) when you are done.
 
 No shell? If you can use an MCP connector, the person can add BASE/mcp
 (Streamable HTTP, no sign-in). Then call its tool "pair" with the code. A

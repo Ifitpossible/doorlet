@@ -327,6 +327,20 @@ func TestGuideWorksAsWritten(t *testing.T) {
 	if !strings.Contains(got, "/tool/run_command") || !strings.HasSuffix(got, "\nworks\n[exit code 0]\n") {
 		t.Errorf("%q", got)
 	}
+
+	// A second computer in the same chat, with the file name that the guide proposes.
+	if !strings.Contains(text, "doorlet-2.auth") {
+		t.Fatal("the guide has no file name for a second computer")
+	}
+	first := token()
+	gate2 := newGate(time.Hour, time.Now)
+	server2 := httptest.NewServer(newHandler(s.service(), gate2, func(string) {}))
+	defer server2.Close()
+	second := strings.NewReplacer(server.URL, server2.URL, "doorlet.auth", "doorlet-2.auth", `"CODE"`, `"`+gate2.Code+`"`, "/tool/NAME", "/tool/run_command", "ARGUMENT", "echo second")
+	gate2.Approve(strings.TrimPrefix(run(second.Replace(block("umask 077", `echo "number: $N"`))), "number: "))
+	if got := run(second.Replace(use)); !strings.HasSuffix(got, "\nsecond\n[exit code 0]\n") || token() != first {
+		t.Errorf("%q", got)
+	}
 }
 
 func TestPlain(t *testing.T) {

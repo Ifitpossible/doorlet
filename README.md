@@ -52,6 +52,18 @@ Then:
    - If the computer asks for a number but your AI says that pairing was refused, **somebody else used the code first**. Press `Ctrl+C` and start again.
 3. Every command the AI runs is shown in full on the screen. Press `Ctrl+C` at any time to disconnect; commands that are still running end too.
 
+### Two or more computers in one chat
+
+Two computers cannot reach each other? Let one AI look at both sides at once. This works with v0.6.0.
+
+1. Start doorlet on each computer. Give all the texts to the same chat, and **say which text is from which computer**.
+2. The AI gives you one number for each. Type each number on its own computer. A number typed on the wrong one is refused; after three wrong numbers that session ends.
+3. `Ctrl+C` ends only the computer on which you press it.
+
+Your AI can now run commands on all of them, so connect only what it needs. With an [MCP connector](#with-an-mcp-connector) each computer needs a connector of its own; we have not tested two at once.
+
+### Tell us
+
 **Did it work, or did you get stuck?** [Please say so here](https://github.com/Ifitpossible/doorlet/issues/new?template=feedback.yml); one sentence is enough. doorlet sends nothing back, so nobody knows unless you tell. It needs a GitHub account, and everybody can read it: leave out the `URL` and the `CODE`.
 
 ### Which AIs work
