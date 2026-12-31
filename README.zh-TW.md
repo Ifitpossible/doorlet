@@ -90,15 +90,15 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 #### 用 MCP 連接器
 
 1. 在 AI 的設定裡新增自訂連接器，填入畫面上的 `MCP` 網址，選「不用登入」。請在你自己的裝置上做，不是需要除錯的那台電腦。
-2. 開新對話並啟用這個連接器，說你想解決什麼，再把 `CODE` 給 AI。它會告訴你 6 位數，照樣在電腦上輸入。
+2. 開新對話並啟用這個連接器（Claude：按 **+** → Connectors；Gemini：輸入 `@` 再選它），說你想解決什麼，再把 `CODE` 給 AI。它會告訴你 6 位數，照樣在電腦上輸入。
 3. **用完請移除連接器。** 這個網址只在這次有效，之後可能變成別人的。
 
 | AI | 在哪裡新增 | 注意 |
 |---|---|---|
-| Gemini 一般聊天（實測過） | 電腦上的 [gemini.google.com](https://gemini.google.com)：Settings → Connected Apps → **Add a custom app**。手機 App 不能新增 | 執行指令前會要你允許，可能每次都問。[官方說明](https://support.google.com/gemini/answer/17209137?hl=en)寫只開放給美國的個人帳號和英文介面；在電腦上也找不到這個選項，就是還沒開放給你 |
-| Claude 一般聊天（實測過） | [連接器頁面](https://claude.ai/customize/connectors)：Add → **Add custom connector** | 新增時會顯示風險提示，請先確認網址和電腦畫面上的一樣。我們測試時，執行指令前沒有再問。[免費版只能加一個](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
+| Gemini 一般聊天（實測過） | 電腦上的 [gemini.google.com](https://gemini.google.com)：Settings → Connected Apps（有時在 Personal Intelligence 裡）→ Custom apps 的 **Add a custom app**。手機 App 不能新增 | 執行指令前會要你允許，可能每次都問。[官方說明](https://support.google.com/gemini/answer/17209137?hl=en)寫的條件：滿 18 歲、在美國、個人帳號（不是公司或學校的）、英文介面，而且要開啟 History（活動紀錄）。找不到這個選項時，先檢查這些 |
+| Claude 一般聊天（實測過） | [連接器頁面](https://claude.ai/customize/connectors)：Add → **Add custom connector** | 新增時會顯示風險提示，請先確認網址和電腦畫面上的一樣。我們測試時，執行指令前沒有再問。[免費版只能加一個](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)；Team 和 Enterprise 只有 Owner 能新增 |
 
-其他 AI：[完整清單](docs/AIs.zh-TW.md#雲端用-mcp-連接器)。
+其他 AI：[完整清單](docs/AIs.zh-TW.md#雲端用-mcp-連接器)。這兩種聊天是經過 pinggy.io 實測的。如果用的是別的[通道服務](#通道服務)，而連接器加不進去，請用 `--via localhost.run` 重新啟動 doorlet，它沒有警告頁。
 
 網址每次都不同，所以每次都要重做。配對碼只有 5 分鐘，請先打開 AI 的設定畫面，再啟動 doorlet。中途換網址時，移除舊的連接器、加上新的網址，並**留在同一個對話**繼續，不需要新的配對碼。
 

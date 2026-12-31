@@ -90,15 +90,15 @@ your AI (signed in, on your side) → tunnel service → doorlet (computer that 
 #### With an MCP connector
 
 1. In the settings of your AI, add a connector of your own. Put in the `MCP` address from the screen and choose "no sign-in". Do this on your own device, not on the computer that needs help.
-2. In a new chat with this connector, say what you need help with and give the AI the `CODE`. It tells you the 6-digit number; type it on the computer, as always.
+2. In a new chat, turn this connector on (Claude: **+** → Connectors; Gemini: type `@` and choose it). Say what you need help with and give the AI the `CODE`. It tells you the 6-digit number; type it on the computer, as always.
 3. **Remove the connector afterwards.** The address works only for this session, and later it may belong to somebody else.
 
 | AI | Where to add it | Good to know |
 |---|---|---|
-| Gemini, ordinary chat (tested) | [gemini.google.com](https://gemini.google.com) on a computer: Settings → Connected Apps → **Add a custom app**. Not possible in the mobile app | It asks you to allow commands, maybe every time. The [official help](https://support.google.com/gemini/answer/17209137?hl=en) says: personal accounts in the US, in English. If you do not find it on a computer either, it is not open to you yet |
-| Claude, ordinary chat (tested) | [Connectors page](https://claude.ai/customize/connectors): Add → **Add custom connector** | It shows a warning when you add one: first check that the address is the one on the screen. In our test it did not ask again before commands. [The Free plan allows one](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
+| Gemini, ordinary chat (tested) | [gemini.google.com](https://gemini.google.com) on a computer: Settings → Connected Apps (sometimes inside Personal Intelligence) → **Add a custom app**, under Custom apps. Not possible in the mobile app | It asks you to allow commands, maybe every time. What the [official help](https://support.google.com/gemini/answer/17209137?hl=en) asks for: 18 or over, in the US, a personal account (not from work or school), in English, and History turned on. If you do not find the option, check these first |
+| Claude, ordinary chat (tested) | [Connectors page](https://claude.ai/customize/connectors): Add → **Add custom connector** | It shows a warning when you add one: first check that the address is the one on the screen. In our test it did not ask again before commands. [The Free plan allows one](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp); in Team and Enterprise only an Owner can add one |
 
-Other AIs: [the full list](docs/AIs.md#cloud-with-an-mcp-connector).
+Other AIs: [the full list](docs/AIs.md#cloud-with-an-mcp-connector). These two chats were tested through pinggy.io. If doorlet uses another [tunnel service](#tunnel-services) and the connector cannot be added, start doorlet again with `--via localhost.run`, which has no warning page.
 
 The address is new each time, so you must do this each time. The code works for 5 minutes only: open the settings of your AI before you start doorlet. If the address changes in between, remove the old connector, add the new address, and go on **in the same chat**; you need no new code.
 
