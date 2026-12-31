@@ -54,7 +54,7 @@ curl -fsSL https://github.com/Ifitpossible/doorlet/releases/latest/download/run.
 
 ### 一個聊天室接兩台以上的電腦
 
-兩台電腦連不上彼此？讓同一個 AI 兩邊一起查。v0.6.0 就可以這樣用。
+兩台電腦連不上彼此？讓同一個 AI 兩邊一起查。
 
 1. 每台電腦各啟動一次 doorlet，把每一段文字都給同一個聊天室，並**說明哪一段是哪一台的**。
 2. AI 會給每台一組數字，請輸入到各自的電腦。輸入到別台會被拒絕；錯三次，那一台的連線就結束。

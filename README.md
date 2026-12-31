@@ -54,7 +54,7 @@ Then:
 
 ### Two or more computers in one chat
 
-Two computers cannot reach each other? Let one AI look at both sides at once. This works with v0.6.0.
+Two computers cannot reach each other? Let one AI look at both sides at once.
 
 1. Start doorlet on each computer. Give all the texts to the same chat, and **say which text is from which computer**.
 2. The AI gives you one number for each. Type each number on its own computer. A number typed on the wrong one is refused; after three wrong numbers that session ends.
