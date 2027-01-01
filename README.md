@@ -152,10 +152,14 @@ doorlet needs internet on that computer, and your phone can share its own. You c
 
 **Is it offline on purpose,** for example because it controls a machine or holds confidential data? Then do not connect it without permission. If its rules allow it, you can still show the AI photos of the screen and type the commands yourself. Never photograph confidential data.
 
+**Does it have Wi-Fi hardware,** like almost every laptop? Then just join your phone's Wi-Fi hotspot: no cable, no phone driver. The rest is for computers where that is not possible.
+
 | Your phone, connected by USB | Windows | macOS | Linux |
 |---|---|---|---|
 | **Android**: turn on USB tethering | Usually works at once | Only some phones, reportedly Pixel 6 and later; Google says that Macs are not supported | Usually works at once |
-| **iPhone**: tap Trust, then turn on Personal Hotspot → Allow Others to Join | Needs Apple's driver, see below | Works without extra software | May need `usbmuxd` |
+| **iPhone**: tap Trust, then turn on Personal Hotspot → Allow Others to Join | Needs Apple's driver, see below | Works without extra software | Needs `usbmuxd`, which Ubuntu normally has. Without it, put an Android phone in between (way 2 below) |
+
+**Linux without a desktop,** such as a server, may not ask the phone for an address. Find the new connection with `ip -br link`, such as `usb0` or `enx…`, then run `sudo dhcpcd NAME` (Ubuntu 22.04 and Debian 12: `sudo dhclient NAME`).
 
 **An iPhone, and Windows without Apple's driver?** Windows has none of its own. Try these in this order:
 
