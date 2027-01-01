@@ -146,6 +146,35 @@ Checked by a program, from the download to the end of a session: Windows Server 
 
 It does not work on phones and tablets, in WSL 1, on networks that only let you out through a web proxy or that block all these [services](#tunnel-services), and where only signed or approved programs may run.
 
+### The computer has no internet
+
+doorlet needs internet on that computer, and your phone can share its own. You can chat with your AI on the same phone. The download is about 12 MB. We have not tested this with doorlet yet.
+
+**Is it offline on purpose,** for example because it controls a machine or holds confidential data? Then do not connect it without permission. If its rules allow it, you can still show the AI photos of the screen and type the commands yourself. Never photograph confidential data.
+
+| Your phone, connected by USB | Windows | macOS | Linux |
+|---|---|---|---|
+| **Android**: turn on USB tethering | Usually works at once | Only some phones, reportedly Pixel 6 and later; Google says that Macs are not supported | Usually works at once |
+| **iPhone**: tap Trust, then turn on Personal Hotspot → Allow Others to Join | Needs Apple's driver, see below | Works without extra software | May need `usbmuxd` |
+
+**An iPhone, and Windows without Apple's driver?** Windows has none of its own. Try these in this order:
+
+1. **Bluetooth.** This needs Bluetooth on the computer, but no Apple software. On the iPhone, turn on Allow Others to Join, then open the Bluetooth settings and stay there. Pair it with the computer. In Windows 11, go to Settings → Bluetooth & devices → Devices, open your iPhone, and choose **Join** next to Personal Area Network (PAN), then **Connect** with Access Point selected. Help from [Apple](https://support.apple.com/en-us/111785) and [Microsoft](https://support.microsoft.com/en-us/windows/connect-to-a-bluetooth-network-in-windows-0d371763-6297-4eef-9d39-f8c469d181c2). It is slow, about 1 to 2 Mbps: the download takes a minute or two, and commands are only text.
+2. **An Android phone in between,** even an old one without a SIM card. Connect it to the iPhone's hotspot by Wi-Fi, and to the computer by USB with USB tethering on. Some phones refuse this.
+3. **A network cable** from the computer to a router, if there is one.
+4. **The drivers on a USB stick.** This takes more steps and an administrator. We have not tried it with an iPhone, and newer models may not work. On the iPhone, save three files to the stick with the Files app: [iTunes for Windows](https://www.apple.com/itunes/download/win64) (200 MB, for 64-bit Intel or AMD), and from Microsoft's server Apple's [USB driver](https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2020/11/01d96dfd-2f6f-46f7-8bc3-fd82088996d2_a31ff7000e504855b3fa124bf27b3fe5bc4d0893.cab) as `usb.cab` and [USB network driver](https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2017/11/netaapl_7503681835e08ce761c52858949731761e1fa5a1.cab) as `net.cab`. iTunes alone is not enough: its installer does not contain these two. On the computer, install iTunes. Then open PowerShell as administrator, go to the stick, and run:
+
+   ```powershell
+   mkdir C:\iphone-usb
+   expand -F:* usb.cab C:\iphone-usb
+   expand -F:* net.cab C:\iphone-usb
+   pnputil /add-driver C:\iphone-usb\*.inf /install
+   ```
+
+   Connect the iPhone again and tap Trust.
+
+An Ethernet adapter on the iPhone does not help: as far as we could find, an iPhone does not share its internet that way.
+
 ### Options
 
 | | |

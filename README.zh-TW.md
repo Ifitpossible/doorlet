@@ -146,6 +146,35 @@ AI 要能自己執行指令並連上網路。它只需要 `curl`：打開那個 
 
 不能用的情況：手機和平板、WSL 1、只能經由代理伺服器（proxy）上網的網路、[通道服務](#通道服務)全被擋住的網路，以及只准執行已簽章或已核准程式的電腦。
 
+### 電腦沒有網路
+
+doorlet 需要那台電腦能上網，可以用手機分享網路給它，再用同一支手機跟 AI 聊天。下載量大約 12 MB。這種接法我們還沒用 doorlet 實測過。
+
+**它是故意不接網路的嗎？** 例如控制儀器或放機密資料的電腦，沒有許可就不要接。如果規定允許，你還是可以拍螢幕給 AI 看，再自己輸入指令；機密資料不要拍。
+
+| 手機用 USB 接上電腦 | Windows | macOS | Linux |
+|---|---|---|---|
+| **安卓**：開啟「USB 網路共用」 | 通常接上就能用 | 只有部分機型可以，據說 Pixel 6 以後可以；Google 官方說不支援 Mac | 通常接上就能用 |
+| **iPhone**：點「信任」，再開啟「個人熱點」→「允許其他人加入」 | 需要 Apple 的驅動程式，見下方 | 不用另外裝軟體 | 可能要裝 `usbmuxd` |
+
+**用 iPhone，但 Windows 沒有 Apple 的驅動程式？** Windows 本身沒有內建。請照順序試：
+
+1. **藍牙。** 電腦要有藍牙，但不用裝 Apple 的軟體。在 iPhone 開啟「允許其他人加入」，再打開「藍牙」設定並停在那個畫面，然後和電腦配對。Windows 11 到「設定 → 藍牙與裝置 → 裝置」，展開你的 iPhone，按「個人區域網路 (PAN)」旁的「加入」，選「存取點」，再按「連線」。官方說明：[Apple](https://support.apple.com/zh-tw/111785)、[Microsoft](https://support.microsoft.com/zh-tw/windows/0d371763-6297-4eef-9d39-f8c469d181c2)。速度慢，大約 1～2 Mbps：下載要一兩分鐘，之後的指令都只是文字。
+2. **中間加一支安卓手機**，沒有 SIM 卡的舊手機也行。讓它用 Wi-Fi 連上 iPhone 的熱點，再用 USB 接電腦並開啟「USB 網路共用」。有些手機不支援。
+3. **網路線**：附近有路由器的話，直接接到電腦。
+4. **用隨身碟帶驅動程式。** 步驟比較多，還要有系統管理員權限。我們還沒用 iPhone 實際試過，較新的機型不一定能用。用 iPhone 的「檔案」App 把三個檔案存到隨身碟：[Windows 版 iTunes](https://www.apple.com/itunes/download/win64)（200 MB，適用 64 位元的 Intel 或 AMD 電腦），以及 Microsoft 伺服器上的兩個 Apple 驅動程式：[USB 驅動程式](https://catalog.s.download.windowsupdate.com/d/msdownload/update/driver/drvs/2020/11/01d96dfd-2f6f-46f7-8bc3-fd82088996d2_a31ff7000e504855b3fa124bf27b3fe5bc4d0893.cab)，存成 `usb.cab`；[USB 網路驅動程式](https://catalog.s.download.windowsupdate.com/c/msdownload/update/driver/drvs/2017/11/netaapl_7503681835e08ce761c52858949731761e1fa5a1.cab)，存成 `net.cab`。只裝 iTunes 不夠，安裝檔裡沒有這兩個。在電腦上先安裝 iTunes，再用系統管理員身分打開 PowerShell，切換到隨身碟，執行：
+
+   ```powershell
+   mkdir C:\iphone-usb
+   expand -F:* usb.cab C:\iphone-usb
+   expand -F:* net.cab C:\iphone-usb
+   pnputil /add-driver C:\iphone-usb\*.inf /install
+   ```
+
+   再重新接上 iPhone，點「信任」。
+
+在 iPhone 上接乙太網路轉接器沒有用：就我們查到的資料，iPhone 不會從那裡分享網路。
+
 ### 選項
 
 | | |
